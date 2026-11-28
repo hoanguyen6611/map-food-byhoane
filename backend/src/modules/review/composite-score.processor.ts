@@ -10,6 +10,7 @@ import { CompositeScoreService } from './composite-score.service';
 
 interface RecomputeJobData {
   restaurantId: string;
+  revalidate?: boolean;
 }
 
 @Processor(COMPOSITE_SCORE_QUEUE)
@@ -26,7 +27,7 @@ export class CompositeScoreProcessor extends WorkerHost {
       return;
     }
     if (job.name === COMPOSITE_SCORE_JOB) {
-      await this.compositeScoreService.recompute(job.data.restaurantId);
+      await this.compositeScoreService.recompute(job.data.restaurantId, { revalidate: job.data.revalidate !== false });
       return;
     }
     this.logger.warn(`Unknown job name on ${COMPOSITE_SCORE_QUEUE} queue: ${job.name}`);

@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AiSummaryService } from '../ai/ai-summary.service';
 import { calculateCompositeScore } from './composite-score.util';
 import { SiteSettingsService } from '../site-settings/site-settings.service';
+import { WebRevalidationService } from '../revalidation/web-revalidation.service';
 
 export const COMPOSITE_SCORE_QUEUE = 'composite-score';
 export const COMPOSITE_SCORE_JOB = 'recompute';
@@ -36,6 +37,7 @@ export class CompositeScoreService implements OnModuleInit {
     @InjectQueue(COMPOSITE_SCORE_QUEUE) private readonly queue: Queue,
     private readonly aiSummaryService: AiSummaryService,
     private readonly siteSettings: SiteSettingsService,
+    private readonly webRevalidation: WebRevalidationService,
   ) {}
 
   // Registering the same repeat pattern on every boot is safe — BullMQ
@@ -52,8 +54,13 @@ export class CompositeScoreService implements OnModuleInit {
     await this.enqueueReconcileAll();
   }
 
+  /**
+   * Event-driven recompute (a review was created/edited/approved/hidden/
+   * deleted). Always refreshes the web's cached restaurant pages afterwards,
+   * even if the score itself didn't move — the review list did.
+   */
   async enqueueRecompute(restaurantId: string): Promise<void> {
-    await this.queue.add(COMPOSITE_SCORE_JOB, { restaurantId });
+    await this.queue.add(COMPOSITE_SCORE_JOB, { restaurantId, revalidate: true });
   }
 
   async enqueueReconcileAll(): Promise<void> {
@@ -68,7 +75,8 @@ export class CompositeScoreService implements OnModuleInit {
     });
     for (const { id } of restaurants) {
       try {
-        await this.recompute(id);
+        // Scheduled sweep: only pages whose numbers actually changed get revalidated.
+        await this.recompute(id, { revalidate: false });
       } catch (error) {
         // One restaurant's bad data must never abort the whole sweep —
         // log and move on, same as any other per-item loop in this codebase.
@@ -84,8 +92,8 @@ export class CompositeScoreService implements OnModuleInit {
   // Formula itself lives in composite-score.util.ts (a pure function, unit
   // tested against the exact PRD §10.8 acceptance case) — this method's job
   // is just gathering v/R/C from the DB and persisting the result.
-  async recompute(restaurantId: string): Promise<void> {
-    const [restaurantAgg, globalAgg, lastReview, scoring] = await Promise.all([
+  async recompute(restaurantId: string, opts: { revalidate?: boolean } = {}): Promise<void> {
+    const [restaurantAgg, globalAgg, lastReview, scoring, before] = await Promise.all([
       this.prisma.review.aggregate({
         where: { restaurantId, status: 'published', deletedAt: null },
         _avg: { overallRating: true },
@@ -101,6 +109,10 @@ export class CompositeScoreService implements OnModuleInit {
         select: { createdAt: true },
       }),
       this.siteSettings.get('scoring'),
+      this.prisma.restaurantStatus.findUnique({
+        where: { restaurantId },
+        select: { compositeScore: true, reviewCount: true },
+      }),
     ]);
 
     const v = restaurantAgg._count._all;
@@ -121,6 +133,16 @@ export class CompositeScoreService implements OnModuleInit {
       },
     });
 
+    // The public web caches restaurant pages (Next.js data cache, 60–300s
+    // windows) — without this an approved review / new score only showed
+    // up once that window expired. Fire-and-forget: never fails the job.
+    const newScore = compositeScore === null ? null : compositeScore.toFixed(2);
+    const oldScore = before?.compositeScore === null || before?.compositeScore === undefined ? null : Number(before.compositeScore).toFixed(2);
+    const changed = !before || before.reviewCount !== v || oldScore !== newScore;
+    if (opts.revalidate !== false || changed) {
+      void this.revalidateRestaurant(restaurantId);
+    }
+
     this.logger.debug(
       `Recomputed composite score for ${restaurantId}: v=${v} R=${R.toFixed(2)} C=${C.toFixed(2)} -> ${compositeScore?.toFixed(2) ?? 'null'}`,
     );
@@ -129,5 +151,16 @@ export class CompositeScoreService implements OnModuleInit {
     // throws) — a Claude/AI Summary issue must never break composite-score
     // recomputation itself.
     await this.aiSummaryService.regenerateIfNeeded(restaurantId);
+  }
+
+  private async revalidateRestaurant(restaurantId: string): Promise<void> {
+    try {
+      const r = await this.prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { slug: true } });
+      const tags = ['restaurants', `restaurant:${restaurantId}`];
+      if (r?.slug) tags.push(`restaurant:${r.slug}`);
+      await this.webRevalidation.revalidate(tags);
+    } catch (error) {
+      this.logger.warn(`Web revalidation after recompute failed for ${restaurantId}: ${(error as Error).message}`);
+    }
   }
 }

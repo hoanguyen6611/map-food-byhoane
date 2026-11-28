@@ -1,3 +1,4 @@
+import { RevalidationModule } from '../revalidation/revalidation.module';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { MediaModule } from '../media/media.module';
@@ -37,6 +38,7 @@ import { CompositeScoreProcessor } from './composite-score.processor';
       },
     }),
     MediaModule,
+    RevalidationModule,
     AiModule,
     NotificationModule,
   ],

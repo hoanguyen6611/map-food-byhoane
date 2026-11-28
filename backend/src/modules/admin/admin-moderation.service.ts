@@ -1,3 +1,5 @@
+import { CompositeScoreService } from '../review/composite-score.service';
+import { WebRevalidationService } from '../revalidation/web-revalidation.service';
 import {
   BadRequestException,
   ConflictException,
@@ -97,6 +99,8 @@ export class AdminModerationService {
     private readonly reportService: ReportService,
     private readonly contributionFinalizeService: ContributionFinalizeService,
     private readonly s3: S3Service,
+    private readonly compositeScoreService: CompositeScoreService,
+    private readonly webRevalidation: WebRevalidationService,
   ) {}
 
   async list(
@@ -395,6 +399,11 @@ export class AdminModerationService {
           where: { id: moderationResult.targetId },
           data: { status },
         });
+        // Publishing (or un-publishing) a review changes the restaurant's
+        // review count/score and its public review list — recompute, which
+        // also refreshes the web's cached pages. Previously nothing did this,
+        // so an approved review waited for the 6-hourly reconcile sweep.
+        await this.compositeScoreService.enqueueRecompute(review.restaurantId);
         // 'Reviews' (restaurantId) — the only screen NotificationsScreen's
         // NAVIGABLE_SCREENS actually recognizes; the review's own id isn't a
         // navigable target on its own.
@@ -455,6 +464,7 @@ export class AdminModerationService {
             data: { status: 'approved' },
           });
         }
+        void this.revalidatePhotoRestaurant(photo.ownerType, photo.ownerId);
         // No user notification for photo decisions — there's no mobile
         // screen to deep-link a bare photo status into (unlike review/
         // contribution, which have Reviews/SubmissionStatus). Sending one
@@ -641,6 +651,25 @@ export class AdminModerationService {
         return `Yêu cầu làm chủ quán — ${contribution.targetRestaurant?.name ?? ''}`;
       default:
         return '';
+    }
+  }
+
+  /** A moderated photo shows on its restaurant's page (gallery or inside a review) — refresh that page's web cache. */
+  private async revalidatePhotoRestaurant(ownerType: string, ownerId: string | null): Promise<void> {
+    if (!ownerId) return;
+    try {
+      let restaurantId: string | null = null;
+      if (ownerType === 'restaurant') restaurantId = ownerId;
+      else if (ownerType === 'review') {
+        restaurantId = (await this.prisma.review.findUnique({ where: { id: ownerId }, select: { restaurantId: true } }))?.restaurantId ?? null;
+      }
+      if (!restaurantId) return;
+      const r = await this.prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { slug: true } });
+      const tags = [`restaurant:${restaurantId}`];
+      if (r?.slug) tags.push(`restaurant:${r.slug}`);
+      await this.webRevalidation.revalidate(tags);
+    } catch {
+      // Staleness only — never fail the moderation decision.
     }
   }
 }
