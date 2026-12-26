@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ReviewReplyDto } from '@foodmap/shared-types';
 import { createReplyAction, listRepliesAction, toggleHelpfulAction } from '@/app/[locale]/restaurant/[slug]/actions';
@@ -54,6 +54,12 @@ export function ReviewCardFooter({
   const [replies, setReplies] = useState<ReviewReplyDto[] | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
   const [isPending, startTransition] = useTransition();
+
+  // A refreshed server render (new viewer state) must win over the first one.
+  useEffect(() => {
+    setHelpfulCount(initialHelpfulCount);
+    setHasMarkedHelpful(initialViewerHasMarkedHelpful);
+  }, [initialHelpfulCount, initialViewerHasMarkedHelpful]);
 
   function handleToggleHelpful() {
     if (!isLoggedIn) {

@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { loginHref } from '@/lib/login-href';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { ApiNotFoundError, getFacilities, getRestaurantBySlug, getReviewsForRestaurant, searchRestaurants } from '@/lib/api';
+import { ApiNotFoundError, getFacilities, getRestaurantBySlug, getReviewsForViewer, searchRestaurants } from '@/lib/api';
 import { formatPriceRange, formatVndFull, placeTileClass } from '@/lib/format';
 import { getDayHoursLines, getActiveRangeCloseTime } from '@/lib/opening-hours-display';
 import { DEFAULT_FACILITY_ICON_PATH, FACILITY_ICON_PATH } from '@/lib/labels';
@@ -18,6 +18,7 @@ import { OpenBadge } from '@/components/OpenBadge';
 import { AxisBars } from '@/components/AxisBars';
 import { ReviewCard } from '@/components/ReviewCard';
 import { ReviewCardPhotos } from '@/components/ReviewCardPhotos';
+import { RefreshWhenSessionReady } from '@/components/RefreshWhenSessionReady';
 import { MapCanvas } from '@/components/MapCanvas';
 import { PhotoGalleryHero } from '@/components/PhotoGalleryHero';
 import { Reveal } from '@/components/Reveal';
@@ -131,8 +132,8 @@ export default async function RestaurantDetailPage({ params, searchParams }: Pag
   // `ratingBreakdown` (criteria codes + labels) unconditionally, and the
   // write-review form below needs that list even for a restaurant with zero
   // reviews so far.
-  const [reviewsResponse, session, similarResult, facilityCatalog] = await Promise.all([
-    getReviewsForRestaurant(restaurant.id, reviewPage),
+  const [{ reviews: reviewsResponse, isViewerStale }, session, similarResult, facilityCatalog] = await Promise.all([
+    getReviewsForViewer(restaurant.id, reviewPage),
     getSession(),
     searchRestaurants({ category: restaurant.categoryCode, pageSize: 4 }),
     // Facilities are an admin-editable catalog — a code added after this
@@ -244,6 +245,7 @@ export default async function RestaurantDetailPage({ params, searchParams }: Pag
 
   return (
     <div className="container" style={{ paddingBottom: 48 }}>
+      {isViewerStale ? <RefreshWhenSessionReady /> : null}
       {/* eslint-disable-next-line react/no-danger -- JSON.stringify'd structured data, not user input */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantJsonLd) }} />
       {/* eslint-disable-next-line react/no-danger -- JSON.stringify'd structured data, not user input */}

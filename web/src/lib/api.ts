@@ -23,6 +23,8 @@ import type {
 } from '@foodmap/shared-types';
 import { DEFAULT_SITE_SETTINGS, type SiteSettingsDto } from '@foodmap/shared-types';
 
+import { backendFetchOptionalAuth, getSession } from './auth';
+
 const BACKEND_API_URL = process.env.BACKEND_API_URL ?? 'http://localhost:3000';
 
 export class ApiNotFoundError extends Error {
@@ -222,6 +224,28 @@ export async function getReviewsForRestaurant(
     LISTING_REVALIDATE_SECONDS,
     [`restaurant:${restaurantId}`],
   );
+}
+
+export interface ViewerReviews {
+  reviews: ReviewListResponse;
+  /** Signed in, but the access token had expired — `viewerHasMarkedHelpful` is unknown until a refresh. */
+  isViewerStale: boolean;
+}
+
+/**
+ * Same list, personalized (`viewerHasMarkedHelpful`) for a signed-in visitor
+ * — never cached, since it differs per user. Signed-out visitors keep the
+ * shared cached copy. The backend answers 401 to an expired token; a Server
+ * Component can't rotate it (no cookie writes during render), so this falls
+ * back to the shared copy and flags it for <RefreshWhenSessionReady>.
+ */
+export async function getReviewsForViewer(restaurantId: string, page: number): Promise<ViewerReviews> {
+  if (await getSession()) {
+    const res = await backendFetchOptionalAuth(`/restaurants/${restaurantId}/reviews?page=${page}&pageSize=10`);
+    if (res.ok) return { reviews: (await res.json()) as ReviewListResponse, isViewerStale: false };
+    return { reviews: await getReviewsForRestaurant(restaurantId, page), isViewerStale: res.status === 401 };
+  }
+  return { reviews: await getReviewsForRestaurant(restaurantId, page), isViewerStale: false };
 }
 
 /**
