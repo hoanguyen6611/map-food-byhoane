@@ -139,9 +139,9 @@ export class SearchService {
       // ALL requested facilities must be present (contrast with cuisine's
       // ANY-of semantics above) — per build-prompts/04's filter spec.
       conditions.push(Prisma.sql`(
-        SELECT COUNT(DISTINCT facility_type)
+        SELECT COUNT(DISTINCT facility_code)
         FROM restaurant_facilities
-        WHERE restaurant_id = r.id AND facility_type::text = ANY(${query.facilities})
+        WHERE restaurant_id = r.id AND facility_code = ANY(${query.facilities})
       ) = ${query.facilities.length}`);
     }
 

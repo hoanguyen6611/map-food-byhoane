@@ -787,9 +787,9 @@ export class RestaurantService {
     }
     if (filters.facilities && filters.facilities.length > 0) {
       conditions.push(Prisma.sql`(
-        SELECT COUNT(DISTINCT facility_type)
+        SELECT COUNT(DISTINCT facility_code)
         FROM restaurant_facilities
-        WHERE restaurant_id = r.id AND facility_type::text = ANY(${filters.facilities})
+        WHERE restaurant_id = r.id AND facility_code = ANY(${filters.facilities})
       ) = ${filters.facilities.length}`);
     }
 
