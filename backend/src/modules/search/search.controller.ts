@@ -1,7 +1,11 @@
 import { Controller, Get, Headers, Query } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ApiTags } from '@nestjs/swagger';
-import type { Paginated, RestaurantSummaryDto } from '@foodmap/shared-types';
+import type {
+  Paginated,
+  PopularSearchesResponse,
+  RestaurantSummaryDto,
+} from '@foodmap/shared-types';
 import type { JwtPayload } from '../auth/auth.types';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { SearchService } from './search.service';
@@ -13,6 +17,11 @@ export class SearchController {
     private readonly searchService: SearchService,
     private readonly jwt: JwtService,
   ) {}
+
+  @Get('search/popular')
+  async popular(): Promise<PopularSearchesResponse> {
+    return { items: await this.searchService.listPopularSearches() };
+  }
 
   @Get('search')
   search(

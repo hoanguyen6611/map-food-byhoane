@@ -28,6 +28,12 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 20;
 const DEFAULT_TRENDING_UP_LIMIT = 6;
 const TRENDING_UP_WINDOW_DAYS = 7;
+const POPULAR_SEARCH_WINDOW_DAYS = 90;
+const POPULAR_SEARCH_LIMIT = 8;
+// Search text is free-form, so it can contain something personal. Only show
+// a query to other people once this many different users have typed it.
+const POPULAR_SEARCH_MIN_USERS = 3;
+const POPULAR_SEARCH_CACHE_MS = 10 * 60 * 1000;
 // Matches contribution.service.ts's DUPLICATE_SIMILARITY_THRESHOLD (same
 // "how similar is similar enough" question, same value) — 0.2 produced real
 // false positives on short queries: unaccented "Cơm tấm" ("Com tam") vs an
@@ -68,10 +74,43 @@ export interface SearchContext {
 
 @Injectable()
 export class SearchService {
+  private popularSearchesCache: { expiresAt: number; items: string[] } | null =
+    null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly s3: S3Service,
   ) {}
+
+  /**
+   * `GET /search/popular` — what people actually searched for recently, from
+   * SearchHistory. Ranked by number of different searchers (not rows: every
+   * result page logs one), accent/case-insensitively grouped, shown in the
+   * most common spelling, and limited to queries that return results.
+   */
+  async listPopularSearches(): Promise<string[]> {
+    const now = Date.now();
+    if (this.popularSearchesCache && this.popularSearchesCache.expiresAt > now) {
+      return this.popularSearchesCache.items;
+    }
+    const since = new Date(now - POPULAR_SEARCH_WINDOW_DAYS * 86_400_000);
+    const rows = await this.prisma.$queryRaw<{ label: string }[]>`
+      SELECT mode() WITHIN GROUP (ORDER BY btrim(query_text)) AS label
+      FROM search_history
+      WHERE query_text IS NOT NULL
+        AND result_count > 0
+        AND created_at >= ${since}
+        AND char_length(btrim(query_text)) BETWEEN 2 AND 40
+        AND COALESCE(user_id, device_id) IS NOT NULL
+      GROUP BY lower(immutable_unaccent(btrim(query_text)))
+      HAVING COUNT(DISTINCT COALESCE(user_id, device_id)) >= ${POPULAR_SEARCH_MIN_USERS}
+      ORDER BY COUNT(DISTINCT COALESCE(user_id, device_id)) DESC, COUNT(*) DESC
+      LIMIT ${POPULAR_SEARCH_LIMIT}
+    `;
+    const items = rows.map((r) => r.label);
+    this.popularSearchesCache = { expiresAt: now + POPULAR_SEARCH_CACHE_MS, items };
+    return items;
+  }
 
   /** `GET /search` (with `q`) and `GET /restaurants` (browse, no `q`) share this. */
   async search(
@@ -510,7 +549,7 @@ export class SearchService {
     context: SearchContext,
     resultCount: number,
   ): Promise<void> {
-    // Write-only per build-prompts/04 — feeds V2 personalization, no read API yet.
+    // Read back (aggregated) by listPopularSearches.
     await this.prisma.searchHistory.create({
       data: {
         userId: context.userId,

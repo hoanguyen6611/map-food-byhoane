@@ -45,3 +45,8 @@ export interface SearchFilters {
 }
 
 export type SearchResultsResponse = Paginated<RestaurantSummaryDto>;
+
+/** `GET /search/popular` — most-searched queries, most popular first. Can be empty. */
+export interface PopularSearchesResponse {
+  items: string[];
+}
