@@ -16,6 +16,9 @@ import type { ExpoConfig, ConfigContext } from 'expo/config';
 // instead we thread it through `extra`, which `expo-constants` exposes at
 // runtime on-device. See src/api/client.ts for the read side.
 const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:3000';
+// Public web app origin (e.g. https://foodmap.vn) — share links point there so
+// a recipient without the app still opens the page. Empty = share text only.
+const WEB_APP_URL = process.env.WEB_APP_URL ?? '';
 
 // --- Social login config ----------------------------------------------------
 // Same `process.env` + `extra` idiom as API_BASE_URL above — real values come
@@ -44,7 +47,8 @@ const FACEBOOK_SCHEME = FACEBOOK_APP_ID ? `fb${FACEBOOK_APP_ID}` : '';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'mobile',
+  // Home-screen name shown under the icon (slug stays 'mobile' for EAS).
+  name: 'Bản Đồ Ẩm Thực',
   slug: 'mobile',
   version: '1.0.0',
   orientation: 'portrait',
@@ -73,7 +77,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.foodmapvietnam.mobile',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#003cff',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -96,6 +100,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   // the whole native build; the native module itself is still linked via
   // autolinking regardless (see mobile/env.example for what to fill in).
   plugins: [
+    // Native splash: same folded-map mark + brand blue as the web icon
+    // (web/src/app/icon.svg) and the app icon (assets/icon.png).
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 120,
+        backgroundColor: '#003cff',
+        resizeMode: 'contain',
+      },
+    ],
     'expo-secure-store',
     'expo-localization',
     'expo-apple-authentication',
@@ -124,6 +139,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     apiBaseUrl: API_BASE_URL,
+    webAppUrl: WEB_APP_URL,
     googleIosClientId: GOOGLE_IOS_CLIENT_ID,
     googleWebClientId: GOOGLE_WEB_CLIENT_ID,
     facebookAppId: FACEBOOK_APP_ID,

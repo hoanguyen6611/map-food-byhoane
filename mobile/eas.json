@@ -9,10 +9,18 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "API_BASE_URL": "https://foodmapbyhoa.up.railway.app",
+        "WEB_APP_URL": "https://www.foodmapbyhoa.name.vn"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "API_BASE_URL": "https://foodmapbyhoa.up.railway.app",
+        "WEB_APP_URL": "https://www.foodmapbyhoa.name.vn"
+      }
     }
   },
   "submit": {

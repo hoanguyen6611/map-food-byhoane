@@ -1249,23 +1249,22 @@
     xcode "^3.0.1"
     xml2js "0.6.0"
 
-"@expo/config-plugins@~57.0.7":
-  version "57.0.7"
-  resolved "https://registry.npmjs.org/@expo/config-plugins/-/config-plugins-57.0.7.tgz"
-  integrity sha512-jvXMiNuH8W7fmU9yCk4/jVwDX2G/5rWUg5PZ22mriccEeQVS9HJjQiUHivMaK6MxEG5L9f0RPScxe/nQfnpQvg==
+"@expo/config-plugins@~57.0.13", "@expo/config-plugins@~57.0.7":
+  version "57.0.13"
+  resolved "https://registry.npmjs.org/@expo/config-plugins/-/config-plugins-57.0.13.tgz"
+  integrity sha512-L/xRrE9kr5bzHGiRmaYliRvfc5OjUt5AdCYmeyRISpn7OGdE6S3W9Dv4wmacR3jX93LaaL7Yg+5pvuDRxEIKVw==
   dependencies:
     "@expo/config-types" "^57.0.2"
     "@expo/json-file" "~11.0.1"
-    "@expo/plist" "^0.8.1"
-    "@expo/require-utils" "^57.0.4"
+    "@expo/plist" "^0.8.2"
+    "@expo/require-utils" "^57.0.7"
     "@expo/sdk-runtime-versions" "^1.0.0"
     chalk "^4.1.2"
     debug "^4.3.5"
-    getenv "^2.0.0"
-    glob "^13.0.0"
+    glob "^14.0.3"
     semver "^7.5.4"
     slugify "^1.6.6"
-    xcode "^3.0.1"
+    xcode "^4.0.0"
     xml2js "0.6.0"
 
 "@expo/config-types@^53.0.5":
@@ -1426,15 +1425,14 @@
     resolve-from "^5.0.0"
     semver "^7.6.0"
 
-"@expo/image-utils@^0.11.4":
-  version "0.11.4"
-  resolved "https://registry.npmjs.org/@expo/image-utils/-/image-utils-0.11.4.tgz"
-  integrity sha512-pn/4770DIEOcYZr484uazuwg20FX/qaDkeMRF6J+oxejynDmEmO8wLsCudaNShFE0BhyKGQTYrs2rsRhqrqESw==
+"@expo/image-utils@^0.11.4", "@expo/image-utils@^0.11.7":
+  version "0.11.7"
+  resolved "https://registry.npmjs.org/@expo/image-utils/-/image-utils-0.11.7.tgz"
+  integrity sha512-3tkOvjo9N6XXcvpTmw7GnesLZrfnEuaVS4vMU+7AOf7vtxBwSiuknFvLyuyHIZ/Hzw0WojbMIMFc0qW3e11ciQ==
   dependencies:
-    "@expo/require-utils" "^57.0.4"
+    "@expo/require-utils" "^57.0.7"
     "@expo/spawn-async" "^1.8.0"
     chalk "^4.0.0"
-    getenv "^2.0.0"
     jimp-compact "0.16.1"
     parse-png "^2.1.0"
     semver "^7.6.0"
@@ -1678,13 +1676,12 @@
     base64-js "^1.5.1"
     xmlbuilder "^15.1.1"
 
-"@expo/plist@^0.8.1":
-  version "0.8.1"
-  resolved "https://registry.npmjs.org/@expo/plist/-/plist-0.8.1.tgz"
-  integrity sha512-3gTReGIUm0oRaMClsAJYxBnVPCl6fVpsl8HS+DTVxDhW4GyVyxg9E/Znm3BvcHtUJ51RJJI14pC1wvrNilCRHw==
+"@expo/plist@^0.8.1", "@expo/plist@^0.8.2":
+  version "0.8.2"
+  resolved "https://registry.npmjs.org/@expo/plist/-/plist-0.8.2.tgz"
+  integrity sha512-KZtnreoUoSMm03FtRem9T0DHy9/a0jfTZIjuRTUu6nL19marlc/1yNXsl66F83vieXw+/9140EXJRZbRbM7I5g==
   dependencies:
     "@xmldom/xmldom" "^0.8.8"
-    base64-js "^1.5.1"
     xmlbuilder "^15.1.1"
 
 "@expo/plugin-help@5.1.23":
@@ -1749,10 +1746,10 @@
     "@babel/core" "^7.25.2"
     "@babel/plugin-transform-modules-commonjs" "^7.24.8"
 
-"@expo/require-utils@^57.0.4":
-  version "57.0.4"
-  resolved "https://registry.npmjs.org/@expo/require-utils/-/require-utils-57.0.4.tgz"
-  integrity sha512-e7xbg/9BTQcsZE/oErafZXtI7kh5IgfasLJ97J5sFSzX2cA74pDvdlhW1KHVSaDkQyQv6h1LSLhsY7dEeOk7hw==
+"@expo/require-utils@^57.0.4", "@expo/require-utils@^57.0.7":
+  version "57.0.7"
+  resolved "https://registry.npmjs.org/@expo/require-utils/-/require-utils-57.0.7.tgz"
+  integrity sha512-mZGG9A81/i+vuJbinvVCOmEA4KI3yekUnsQvcSKx2hRPHqbCuNA/kp+y6j1tp1wlW1EBydft5/NqAUVMpO9J9A==
   dependencies:
     "@babel/code-frame" "^7.20.0"
     "@babel/core" "^7.25.2"
@@ -2165,6 +2162,11 @@
   integrity sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==
   dependencies:
     minipass "^7.0.4"
+
+"@isaacs/nonrecursive-glob-match@^1.1.7":
+  version "1.1.7"
+  resolved "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.7.tgz"
+  integrity sha512-W0Pxg/lKc9eLgVOBphfNqliVAyEQU3sMuXTwc4vWhquv/XQk28Pjq34hTk7HZ8Ba1B4+Uk78QDSt8eC0m+N9fw==
 
 "@isaacs/ttlcache@^1.4.1":
   version "1.4.1"
@@ -4548,6 +4550,13 @@ brace-expansion@^2.0.2:
   dependencies:
     balanced-match "^1.0.0"
 
+brace-expansion@^5.0.12:
+  version "5.1.6"
+  resolved "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.6.tgz"
+  integrity sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==
+  dependencies:
+    balanced-match "^4.0.2"
+
 brace-expansion@^5.0.8:
   version "5.0.9"
   resolved "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.9.tgz"
@@ -5923,6 +5932,15 @@ expo-server@^57.0.1, expo-server@^57.0.2:
   resolved "https://registry.npmjs.org/expo-server/-/expo-server-57.0.2.tgz"
   integrity sha512-GzfiSHC19xU7I0Dq4O/7DOtWdmc14vynpxBb9nWDRvsF+7RjoSIdkVePFhx4Qm6ILFNbo6KxFGu95QnDdKxUdw==
 
+expo-splash-screen@~57.0.12:
+  version "57.0.12"
+  resolved "https://registry.npmjs.org/expo-splash-screen/-/expo-splash-screen-57.0.12.tgz"
+  integrity sha512-JUjRRR31vBNyTy5PJxxqR65qvXBBbjHWyAwSJsVg1+cWsL8dtqLMV34EX2GWt+7eoLMVtSkj2W0MDERONjkPZQ==
+  dependencies:
+    "@expo/config-plugins" "~57.0.13"
+    "@expo/image-utils" "^0.11.7"
+    xml2js "0.6.0"
+
 expo-status-bar@~57.0.1:
   version "57.0.1"
   resolved "https://registry.npmjs.org/expo-status-bar/-/expo-status-bar-57.0.1.tgz"
@@ -6469,6 +6487,15 @@ glob@^13.0.0, glob@13.0.6:
     minimatch "^10.2.2"
     minipass "^7.1.3"
     path-scurry "^2.0.2"
+
+glob@^14.0.3:
+  version "14.0.9"
+  resolved "https://registry.npmjs.org/glob/-/glob-14.0.9.tgz"
+  integrity sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==
+  dependencies:
+    minimatch "^11.0.8"
+    minipass "^7.1.3"
+    path-scurry "^3.0.0"
 
 glob@^6.0.1:
   version "6.0.4"
@@ -7871,9 +7898,9 @@ lru-cache@^10.2.0:
   integrity sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==
 
 lru-cache@^11.0.0:
-  version "11.5.2"
-  resolved "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.2.tgz"
-  integrity sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==
+  version "11.6.0"
+  resolved "https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.0.tgz"
+  integrity sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==
 
 lru-cache@^5.1.1:
   version "5.1.1"
@@ -8261,6 +8288,14 @@ minimatch@^10.2.5:
   dependencies:
     brace-expansion "^5.0.8"
 
+minimatch@^11.0.8:
+  version "11.0.16"
+  resolved "https://registry.npmjs.org/minimatch/-/minimatch-11.0.16.tgz"
+  integrity sha512-8mra0RF0RolUErI0gAw3jCydt8vszn922oL522fUyAf07tfrrDQmxff1SdRR67hlwDTEWOhNGjvJnZlbfZY3lw==
+  dependencies:
+    "@isaacs/nonrecursive-glob-match" "^1.1.7"
+    brace-expansion "^5.0.12"
+
 minimatch@^3.0.4, minimatch@^3.1.1, minimatch@^3.1.5, "minimatch@2 || 3":
   version "3.1.5"
   resolved "https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz"
@@ -8355,6 +8390,7 @@ mkdirp@~0.5.1:
     expo-location "~57.0.9"
     expo-notifications "~57.0.10"
     expo-secure-store "~57.0.1"
+    expo-splash-screen "~57.0.12"
     expo-status-bar "~57.0.1"
     i18next "^26.3.6"
     react "19.2.3"
@@ -8947,6 +8983,14 @@ path-scurry@^2.0.2:
   version "2.0.2"
   resolved "https://registry.npmjs.org/path-scurry/-/path-scurry-2.0.2.tgz"
   integrity sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==
+  dependencies:
+    lru-cache "^11.0.0"
+    minipass "^7.1.2"
+
+path-scurry@^3.0.0:
+  version "3.0.3"
+  resolved "https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz"
+  integrity sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==
   dependencies:
     lru-cache "^11.0.0"
     minipass "^7.1.2"
@@ -9934,7 +9978,7 @@ signal-exit@^4.0.1, signal-exit@^4.1.0:
   resolved "https://registry.npmjs.org/signal-exit/-/signal-exit-4.1.0.tgz"
   integrity sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==
 
-simple-plist@^1.1.0:
+simple-plist@^1.1.0, simple-plist@^1.3.1:
   version "1.3.1"
   resolved "https://registry.npmjs.org/simple-plist/-/simple-plist-1.3.1.tgz"
   integrity sha512-iMSw5i0XseMnrhtIzRb7XpQEXepa9xhWxGUojHBL43SIpQuDQkh3Wpy67ZbDzZVr6EKxvwVChnVpdl8hEVLDiw==
@@ -11150,6 +11194,13 @@ xcode@^3.0.1:
   dependencies:
     simple-plist "^1.1.0"
     uuid "^7.0.3"
+
+xcode@^4.0.0:
+  version "4.0.0"
+  resolved "https://registry.npmjs.org/xcode/-/xcode-4.0.0.tgz"
+  integrity sha512-dDaoWzc9EP2fp9FS9PVZUkyvFxY4y1TOV9pcKaKLk++Ei/qb97XDFEVP7GnW7Osii/TzVABJ0jq2F+9/lq0TVA==
+  dependencies:
+    simple-plist "^1.3.1"
 
 "xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz":
   version "0.20.3"
