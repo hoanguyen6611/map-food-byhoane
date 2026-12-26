@@ -131,9 +131,9 @@ export const en = {
     locationLabel: 'Your location',
     locationFallback: 'Detecting location…',
     searchPlaceholder: 'Search dishes, restaurants…',
-    gamificationPill: 'This week',
-    gamificationTitle: 'Write {{goal}} reviews, earn the Foodie badge',
-    gamificationButton: 'Get started',
+    locationUnavailable: 'Location unavailable',
+    pointsPerReview: '+{{points}} points for every approved review',
+    pointsUnit: 'points',
     topRatedHeading: 'Top rated restaurants',
   },
   explore: {
@@ -167,6 +167,7 @@ export const en = {
     lengthHint: 'Enter at least {{count}} characters to search',
     recent: 'Recent searches',
     popular: 'Popular searches',
+    browseCategories: 'Browse by category',
   },
   searchResult: {
     headerAll: 'All results',
@@ -293,7 +294,6 @@ export const en = {
     tabLists: 'Lists',
     errorBody: "Couldn't load your favorites. Please try again.",
     emptyText: "You don't have any favorite restaurants yet.",
-    listsComingSoon: 'Custom lists are coming soon.',
     markVisited: 'Mark as visited',
     markWantToTry: 'Mark as want-to-try',
   },

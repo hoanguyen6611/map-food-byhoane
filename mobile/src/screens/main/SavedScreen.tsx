@@ -8,6 +8,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { FavoriteListResponse } from '@foodmap/shared-types';
 import type { MainStackParamList, MainTabParamList } from '../../navigation/types';
 import { RestaurantCard } from '../../components/RestaurantCard';
+import { CollectionRow } from '../../components/CollectionRow';
+import { CenteredEmpty, CenteredError, CenteredLoading } from '../../components/ScreenStates';
+import { useMyCollections } from '../../hooks/useCollections';
 import { useFavoritesList, useToggleFavorite } from '../../hooks/useFavorites';
 import { getVisitedRestaurantIds, setVisited } from '../../lib/savedVisitTags';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
@@ -38,8 +41,8 @@ type SavedTab = 'wantToTry' | 'visited' | 'lists';
  *
  * "Muốn thử"/"Đã đi" is a REAL favorite list, split by a LOCAL-only visited
  * flag (see savedVisitTags.ts) — no backend field for this exists.
- * "Danh sách" (custom named lists) has no backend concept at all; it's a
- * static "coming soon" placeholder, not fake CRUD.
+ * "Danh sách" is the viewer's real collections (`GET /me/collections`), the
+ * same data as Profile's Bộ sưu tập screen, which also hosts creating one.
  */
 export function SavedScreen({ navigation }: Props) {
   const { t } = useTranslation();
@@ -48,6 +51,8 @@ export function SavedScreen({ navigation }: Props) {
   const queryClient = useQueryClient();
   const favoritesQuery = useFavoritesList(1, PAGE_SIZE);
   const toggleFavorite = useToggleFavorite();
+  const collectionsQuery = useMyCollections();
+  const collections = collectionsQuery.data?.items ?? [];
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
@@ -74,7 +79,7 @@ export function SavedScreen({ navigation }: Props) {
   const items = tab === 'wantToTry' ? wantToTryItems : tab === 'visited' ? visitedItems : [];
 
   const showInitialLoading = favoritesQuery.isLoading;
-  const showEmpty = tab !== 'lists' && favoritesQuery.isSuccess && items.length === 0;
+  const showEmpty = favoritesQuery.isSuccess && items.length === 0;
 
   function handleUnfavorite(restaurantId: string) {
     toggleFavorite.mutate({ restaurantId, isFavorited: true });
@@ -92,7 +97,7 @@ export function SavedScreen({ navigation }: Props) {
   const tabs: { key: SavedTab; label: string; count: number }[] = [
     { key: 'wantToTry', label: t('saved.tabWantToTry'), count: wantToTryItems.length },
     { key: 'visited', label: t('saved.tabVisited'), count: visitedItems.length },
-    { key: 'lists', label: t('saved.tabLists'), count: 0 },
+    { key: 'lists', label: t('saved.tabLists'), count: collections.length },
   ];
 
   return (
@@ -118,7 +123,32 @@ export function SavedScreen({ navigation }: Props) {
         </View>
       </View>
 
-      {showInitialLoading ? (
+      {tab === 'lists' ? (
+        collectionsQuery.isLoading ? (
+          <CenteredLoading />
+        ) : collectionsQuery.isError ? (
+          <CenteredError body={t('collections.errorBody')} onRetry={() => collectionsQuery.refetch()} />
+        ) : collections.length === 0 ? (
+          <CenteredEmpty
+            title={t('collections.empty')}
+            body={t('collections.emptyBody')}
+            actionLabel={t('collections.createButton')}
+            onAction={() => navigation.navigate('Collections')}
+          />
+        ) : (
+          <FlatList
+            data={collections}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.collectionsContent}
+            renderItem={({ item }) => (
+              <CollectionRow
+                collection={item}
+                onPress={() => navigation.navigate('CollectionDetail', { collectionId: item.id })}
+              />
+            )}
+          />
+        )
+      ) : showInitialLoading ? (
         <View style={styles.centeredContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -129,10 +159,6 @@ export function SavedScreen({ navigation }: Props) {
           <Pressable style={styles.retryButton} onPress={() => favoritesQuery.refetch()}>
             <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
           </Pressable>
-        </View>
-      ) : tab === 'lists' ? (
-        <View style={styles.centeredContainer}>
-          <Text style={styles.emptyText}>{t('saved.listsComingSoon')}</Text>
         </View>
       ) : showEmpty ? (
         <View style={styles.centeredContainer}>
@@ -197,6 +223,7 @@ const createStyles = (colors: ThemeColors) =>
     tabPillSelected: { backgroundColor: 'rgba(255,255,255,0.22)' },
     tabPillText: { fontSize: 10, fontFamily: FONT_FAMILY.bodyBold, color: colors.textTertiary },
     tabPillTextSelected: { color: colors.onPrimary },
+    collectionsContent: { paddingBottom: 16 + FLOATING_TAB_BAR_CLEARANCE },
     listContent: { padding: 16, paddingBottom: 16 + FLOATING_TAB_BAR_CLEARANCE },
     visitToggle: { alignSelf: 'flex-end', marginTop: -6, marginBottom: 10, paddingHorizontal: 4 },
     visitToggleText: { fontSize: 12, fontFamily: FONT_FAMILY.bodySemiBold, color: colors.link },

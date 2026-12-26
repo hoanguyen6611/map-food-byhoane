@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -163,7 +163,11 @@ export function ExploreScreen({ navigation }: Props) {
               <Text style={[styles.rankBadgeText, index === 0 && styles.rankBadgeTextFirst]}>{index + 1}</Text>
             </View>
             <View style={styles.rankThumb}>
-              {item.thumbnailUrl ? null : <Text style={styles.rankThumbEmoji}>🍽️</Text>}
+              {item.thumbnailUrl ? (
+                <Image source={{ uri: item.thumbnailUrl }} style={styles.rankThumbImage} />
+              ) : (
+                <Text style={styles.rankThumbEmoji}>🍽️</Text>
+              )}
             </View>
             <View style={styles.rankInfo}>
               <Text style={styles.rankName} numberOfLines={1}>
@@ -279,6 +283,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    rankThumbImage: { width: 44, height: 44, borderRadius: 12 },
     rankThumbEmoji: { fontSize: 18 },
     rankInfo: { flex: 1, minWidth: 0 },
     rankName: { fontSize: 14, fontFamily: FONT_FAMILY.bodySemiBold, color: colors.textPrimary },

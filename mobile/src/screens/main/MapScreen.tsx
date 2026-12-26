@@ -15,6 +15,9 @@ import type { RestaurantSummaryDto } from '@foodmap/shared-types';
 import type { MainStackParamList } from '../../navigation/types';
 import { useRestaurantsInBounds } from '../../hooks/useRestaurantsInBounds';
 import { useDeviceLocation } from '../../hooks/useDeviceLocation';
+import { useProvinces } from '../../hooks/useAreas';
+import { searchApi } from '../../api/search';
+import { SearchableSelectModal } from '../../components/SearchableSelectModal';
 import { useFavoriteIds, useToggleFavorite } from '../../hooks/useFavorites';
 import {
   DEFAULT_REGION_DELTA,
@@ -23,7 +26,6 @@ import {
   regionToBounds,
   roundBounds,
   type BoundsBox,
-  type LatLng,
 } from '../../lib/geo';
 import { RestaurantPreviewCard } from '../../components/map/RestaurantPreviewCard';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
@@ -41,15 +43,6 @@ type Props = NativeStackScreenProps<MainStackParamList, 'Map'>;
 // during momentum scrolling, so we must not fire a request per event.
 const REGION_CHANGE_DEBOUNCE_MS = 500;
 
-// A short, fixed list of HCMC areas for the "chọn khu vực thủ công" picker.
-// A full geocoding search is Module 4/5's job (docs/build-prompts/03 scope
-// note) — this is intentionally a trivial placeholder.
-const MANUAL_AREAS: { label: string; center: LatLng }[] = [
-  { label: 'Trung tâm TP. Hồ Chí Minh (Quận 1)', center: HCMC_CENTER },
-  { label: 'Quận 3', center: { latitude: 10.7843, longitude: 106.6875 } },
-  { label: 'Bình Thạnh', center: { latitude: 10.8033, longitude: 106.7129 } },
-];
-
 /**
  * Map screen ("Ngon v3" reskin — moved off the tab bar, now reached via
  * Explore's "Mở bản đồ" button; see MainStackNavigator). Real
@@ -61,8 +54,7 @@ const MANUAL_AREAS: { label: string; center: LatLng }[] = [
  * the already-fetched bounds results CLIENT-SIDE — `/restaurants/bounds`
  * itself has no filter query params (only Search's `/search` endpoint does),
  * so this is the pragmatic way to make the map respect quick filters without
- * a backend change, consistent with `MANUAL_AREAS` below being an
- * intentionally lightweight MVP picker rather than a full geocoder. The "+"
+ * a backend change. The "+"
  * FAB (build-prompts/07) pushes the real Add Restaurant flow.
  *
  * Note: `PermissionLocationScreen` (boot sequence, see RootNavigator) only
@@ -85,6 +77,8 @@ export function MapScreen({ navigation }: Props) {
   const [initialRegion, setInitialRegion] = useState<Region | null>(null);
   const [locationBannerVisible, setLocationBannerVisible] = useState(false);
   const [debouncedBounds, setDebouncedBounds] = useState<BoundsBox | null>(null);
+  const [isAreaPickerOpen, setAreaPickerOpen] = useState(false);
+  const provincesQuery = useProvinces();
   const [selectedRestaurant, setSelectedRestaurant] = useState<RestaurantSummaryDto | null>(null);
 
   // --- Task 2: real permission + location check on mount ------------------
@@ -206,23 +200,19 @@ export function MapScreen({ navigation }: Props) {
     }
   }
 
-  function handleManualAreaPicked(center: LatLng) {
-    setLocationBannerVisible(false);
-    mapRef.current?.animateToRegion({ ...center, ...DEFAULT_REGION_DELTA }, 400);
-  }
-
-  function openManualAreaPicker() {
-    // Trivial MVP placeholder per build-prompts/03 scope note — a real
-    // geocoding search/city-district picker is Module 4/5's job.
-    Alert.alert(
-      t('map.chooseAreaDialogTitle'),
-      undefined,
-      [
-        ...MANUAL_AREAS.map((area) => ({ text: area.label, onPress: () => handleManualAreaPicked(area.center) })),
-        { text: t('common.cancel'), style: 'cancel' as const },
-      ],
-      { cancelable: true },
-    );
+  // Provinces come from `GET /provinces` (only ones with published
+  // restaurants). They carry no coordinates, so jump to the top restaurant
+  // there — that also guarantees the map lands on a spot with markers.
+  async function handleProvincePicked(province: string) {
+    try {
+      const result = await searchApi.browse({ province, page: 1, pageSize: 1 });
+      const top = result.items[0];
+      if (!top) return;
+      setLocationBannerVisible(false);
+      mapRef.current?.animateToRegion({ latitude: top.lat, longitude: top.lng, ...DEFAULT_REGION_DELTA }, 400);
+    } catch {
+      Alert.alert(t('areas.errorBody'));
+    }
   }
 
   function toggleOpenNowChip() {
@@ -363,7 +353,7 @@ export function MapScreen({ navigation }: Props) {
         <View style={styles.banner}>
           <Text style={styles.bannerText}>{t('map.locationUnavailable')}</Text>
           <View style={styles.bannerActions}>
-            <Pressable onPress={openManualAreaPicker}>
+            <Pressable onPress={() => setAreaPickerOpen(true)}>
               <Text style={styles.bannerLink}>{t('map.chooseAreaManually')}</Text>
             </Pressable>
             <Pressable
@@ -415,6 +405,15 @@ export function MapScreen({ navigation }: Props) {
       >
         <Text style={styles.fabText}>+</Text>
       </Pressable>
+
+      <SearchableSelectModal
+        visible={isAreaPickerOpen}
+        title={t('map.chooseAreaDialogTitle')}
+        options={(provincesQuery.data ?? []).map((p) => ({ code: p.name, label: `${p.name} (${p.restaurantCount})` }))}
+        onSelect={(option) => void handleProvincePicked(option.code)}
+        onClose={() => setAreaPickerOpen(false)}
+        emptyMessage={provincesQuery.isError ? t('areas.errorBody') : undefined}
+      />
 
       {selectedRestaurant ? (
         <RestaurantPreviewCard

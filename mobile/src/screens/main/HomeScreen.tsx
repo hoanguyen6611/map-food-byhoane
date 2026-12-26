@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { CompositeScreenProps } from '@react-navigation/native';
@@ -17,7 +17,7 @@ import { usePlaceName } from '../../hooks/usePlaceName';
 import { useRestaurantSearch } from '../../hooks/useRestaurantSearch';
 import { useCategories } from '../../hooks/useCategories';
 import { useFavoriteIds, useToggleFavorite } from '../../hooks/useFavorites';
-import { useMyReviews } from '../../hooks/useReviews';
+import { useSiteSettings } from '../../hooks/useSiteSettings';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
 import { FONT_FAMILY } from '../../theme/fonts';
 import { FLOATING_TAB_BAR_CLEARANCE } from '../../navigation/tabConfig';
@@ -30,17 +30,13 @@ type Props = CompositeScreenProps<
 // Only need a couple of rows for the "top rated" grid — Home is a browse
 // entry point, not the full list (that's what Search/Filter are for).
 const GRID_PAGE_SIZE = 8;
-// Static goal for the gamification banner's badge-progress copy — no badge
-// system exists in the backend (see the reskin plan's gap list), so this
-// number is a fixed design placeholder, never computed from real data.
-const BADGE_GOAL_REVIEWS = 3;
 
 /**
  * "Ngon v3" Home tab (replaces the old List/"Danh sách" tab — build-prompts/04
  * scope, restyled). Same browse data source (`GET /restaurants`, no `q`,
- * filter-store criteria) as before; the mockup's gamification banner uses a
- * static goal (no badge/achievement backend exists) but its "Bắt đầu" button
- * still does something real — it starts the actual write-a-review flow.
+ * filter-store criteria) as before; the level banner
+ * shows the viewer's own points/level from `GET /me`, and its button starts
+ * the actual write-a-review flow.
  * The mockup's grid cards show per-DISH rating/price; since no dish-level
  * review data exists anywhere in the backend, this renders RESTAURANTS
  * instead of fabricating a fake per-dish score (see RestaurantGridCard.tsx).
@@ -53,8 +49,13 @@ export function HomeScreen({ navigation }: Props) {
   const styles = createStyles(colors);
 
   const meQuery = useQuery({ queryKey: ['me'], queryFn: authApi.me });
-  const myReviewsQuery = useMyReviews(1, 1);
-  const reviewsWrittenThisGoal = Math.min(myReviewsQuery.data?.total ?? 0, BADGE_GOAL_REVIEWS);
+  const gamification = meQuery.data?.gamification;
+  // Admin-editable; hidden while only the built-in defaults are loaded.
+  const siteSettingsQuery = useSiteSettings();
+  const pointsPerReview =
+    siteSettingsQuery.isSuccess && !siteSettingsQuery.isPlaceholderData
+      ? siteSettingsQuery.data.gamification.pointsPerReview
+      : undefined;
 
   const distanceKm = useFilterStore((s) => s.distanceKm);
   const priceMin = useFilterStore((s) => s.priceMin);
@@ -124,6 +125,7 @@ export function HomeScreen({ navigation }: Props) {
   const showEmpty = resultsQuery.isSuccess && items.length === 0;
 
   const displayName = meQuery.data?.profile.displayName ?? '';
+  const avatarUrl = meQuery.data?.profile.avatarUrl ?? null;
   const avatarInitial = displayName.trim().charAt(0).toUpperCase();
 
   return (
@@ -137,12 +139,19 @@ export function HomeScreen({ navigation }: Props) {
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             <View style={styles.greetingRow}>
-              <View style={styles.avatarCircle}>
-                <Text style={styles.avatarInitial}>{avatarInitial || '?'}</Text>
-              </View>
+              {avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={styles.avatarCircle} />
+              ) : (
+                <View style={styles.avatarCircle}>
+                  <Text style={styles.avatarInitial}>{avatarInitial || '?'}</Text>
+                </View>
+              )}
               <View style={styles.greetingText}>
                 <Text style={styles.greetingLabel}>{t('home.locationLabel')}</Text>
-                <Text style={styles.greetingValue}>{placeName ?? t('home.locationFallback')}</Text>
+                <Text style={styles.greetingValue}>
+                  {placeName ??
+                    (locationResolved && !location ? t('home.locationUnavailable') : t('home.locationFallback'))}
+                </Text>
               </View>
             </View>
 
@@ -165,27 +174,40 @@ export function HomeScreen({ navigation }: Props) {
               </Pressable>
             </View>
 
-            <View style={styles.gamificationBanner}>
-              <View style={styles.gamificationTextBlock}>
-                <View style={styles.gamificationPill}>
-                  <Text style={styles.gamificationPillText}>{t('home.gamificationPill')}</Text>
+            {gamification ? (
+              <View style={styles.gamificationBanner}>
+                <View style={styles.gamificationTextBlock}>
+                  <View style={styles.gamificationPill}>
+                    <Text style={styles.gamificationPillText}>{t('profile.levelBadge', { level: gamification.level })}</Text>
+                  </View>
+                  <Text style={styles.gamificationTitle}>
+                    {gamification.pointsToNextLevel !== null
+                      ? t('profile.pointsToNextLevel', {
+                          points: gamification.pointsToNextLevel,
+                          level: gamification.level + 1,
+                        })
+                      : t('profile.maxLevelReached')}
+                  </Text>
+                  {pointsPerReview !== undefined ? (
+                    <Text style={styles.gamificationHint}>{t('home.pointsPerReview', { points: pointsPerReview })}</Text>
+                  ) : null}
+                  <Pressable
+                    style={styles.gamificationButton}
+                    onPress={() => navigation.navigate('SearchResult', { mode: 'writeReview' })}
+                  >
+                    <Text style={styles.gamificationButtonText}>{t('restaurantDetail.writeReview')}</Text>
+                  </Pressable>
                 </View>
-                <Text style={styles.gamificationTitle}>
-                  {t('home.gamificationTitle', { goal: BADGE_GOAL_REVIEWS })}
-                </Text>
-                <Pressable
-                  style={styles.gamificationButton}
-                  onPress={() => navigation.navigate('SearchResult', { mode: 'writeReview' })}
-                >
-                  <Text style={styles.gamificationButtonText}>{t('home.gamificationButton')}</Text>
-                </Pressable>
+                <View style={styles.gamificationBadge}>
+                  <Text style={styles.gamificationBadgeText}>{gamification.points}</Text>
+                  <Text style={styles.gamificationBadgeSub}>
+                    {gamification.nextLevelThreshold !== null
+                      ? `/ ${gamification.nextLevelThreshold}`
+                      : t('home.pointsUnit')}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.gamificationBadge}>
-                <Text style={styles.gamificationBadgeText}>
-                  {reviewsWrittenThisGoal}/{BADGE_GOAL_REVIEWS}
-                </Text>
-              </View>
-            </View>
+            ) : null}
 
             <FlatList
               horizontal
@@ -327,6 +349,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     gamificationPillText: { fontSize: 10, fontFamily: FONT_FAMILY.metaMedium, color: colors.textPrimary },
     gamificationTitle: { fontSize: 16, fontFamily: FONT_FAMILY.bodyBold, color: colors.textPrimary, lineHeight: 21 },
+    gamificationHint: { fontSize: 12, fontFamily: FONT_FAMILY.body, color: colors.textPrimary },
     gamificationButton: {
       alignSelf: 'flex-start',
       height: 34,
@@ -345,6 +368,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    gamificationBadgeSub: { fontSize: 11, fontFamily: FONT_FAMILY.metaMedium, color: colors.textPrimary },
     gamificationBadgeText: { fontSize: 15, fontFamily: FONT_FAMILY.bodyBold, color: colors.textPrimary },
     chipRow: { gap: 8, paddingRight: 4 },
     chip: {

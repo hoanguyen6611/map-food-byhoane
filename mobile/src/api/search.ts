@@ -1,4 +1,4 @@
-import type { SearchFilters, SearchResultsResponse } from '@foodmap/shared-types';
+import type { PopularSearchesResponse, SearchFilters, SearchResultsResponse } from '@foodmap/shared-types';
 import { apiClient } from './client';
 
 /**
@@ -43,6 +43,9 @@ function toQueryString(filters: SearchFilters): string {
 export const searchApi = {
   /** `GET /search` — text query + filters, used by SearchResultScreen. */
   search: (filters: SearchFilters) => apiClient.get<SearchResultsResponse>(`/search?${toQueryString(filters)}`),
+
+  /** `GET /search/popular` — real most-searched queries; empty until enough people have searched. */
+  popular: () => apiClient.get<PopularSearchesResponse>('/search/popular'),
 
   /** `GET /restaurants` — browse with filters, no `q`, used by ListScreen (Home List). */
   browse: (filters: Omit<SearchFilters, 'q'>) =>

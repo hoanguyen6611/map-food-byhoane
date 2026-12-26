@@ -133,9 +133,9 @@ export const vi = {
     locationLabel: 'Vị trí của bạn',
     locationFallback: 'Đang xác định vị trí',
     searchPlaceholder: 'Tìm món, quán ăn…',
-    gamificationPill: 'Tuần này',
-    gamificationTitle: 'Viết {{goal}} đánh giá, nhận huy hiệu Sành ăn',
-    gamificationButton: 'Bắt đầu',
+    locationUnavailable: 'Chưa xác định được vị trí',
+    pointsPerReview: '+{{points}} điểm cho mỗi đánh giá được duyệt',
+    pointsUnit: 'điểm',
     topRatedHeading: 'Quán được chấm cao',
   },
   explore: {
@@ -169,6 +169,7 @@ export const vi = {
     lengthHint: 'Nhập ít nhất {{count}} ký tự để tìm kiếm',
     recent: 'Tìm kiếm gần đây',
     popular: 'Tìm kiếm phổ biến',
+    browseCategories: 'Duyệt theo danh mục',
   },
   searchResult: {
     headerAll: 'Tất cả kết quả',
@@ -295,7 +296,6 @@ export const vi = {
     tabLists: 'Danh sách',
     errorBody: 'Không thể tải danh sách yêu thích. Vui lòng thử lại.',
     emptyText: 'Bạn chưa có quán yêu thích nào.',
-    listsComingSoon: 'Tính năng danh sách sẽ sớm ra mắt.',
     markVisited: 'Đánh dấu đã đi',
     markWantToTry: 'Đánh dấu muốn thử',
   },

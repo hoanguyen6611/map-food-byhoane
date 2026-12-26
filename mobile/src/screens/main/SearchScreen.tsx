@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import type { MainStackParamList } from '../../navigation/types';
 import { addRecentSearch, getRecentSearches } from '../../lib/recentSearches';
+import { getCategoryIonicon } from '../../lib/categoryIcons';
+import { useCategories } from '../../hooks/useCategories';
+import { usePopularSearches } from '../../hooks/usePopularSearches';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
 import { FONT_FAMILY } from '../../theme/fonts';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'Search'>;
-
-// Hardcoded popular-query suggestions (screen 9's "gợi ý phổ biến mặc định"),
-// shown only once there's no local search history yet.
-const POPULAR_QUERIES = ['Cơm tấm', 'Bún chả', 'Cà phê', 'Phở', 'Bánh mì'];
 
 // Screen 9's spec: query must be >= 2 chars to submit an exact-text search.
 const MIN_QUERY_LENGTH = 2;
@@ -19,8 +19,9 @@ const DEBOUNCE_MS = 300;
 
 /**
  * Screen 9 (Search) per docs/04-screen-list.md: full-focus text input,
- * recent-searches list (task 3's local AsyncStorage cache), and a hardcoded
- * popular-query fallback when there's no history yet. Submitting (Enter, or
+ * recent-searches list (task 3's local AsyncStorage cache), and, when
+ * there's no history yet, the backend's real popular searches (or the live
+ * category list until there are enough of those). Submitting (Enter, or
  * tapping any suggestion/recent item) records the query and navigates to
  * SearchResultScreen — no live autocomplete network call exists in this
  * module (that's out of scope, see build-prompts/04), so the 300ms debounce
@@ -36,6 +37,12 @@ export function SearchScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = createStyles(colors);
+  // Real search history from the backend. Until enough people have searched
+  // (or if that call fails) offer the live category list instead.
+  const popularQuery = usePopularSearches();
+  const categoriesQuery = useCategories();
+  const popularQueries = popularQuery.data?.items ?? [];
+  const showCategories = !popularQuery.isLoading && (categoriesQuery.data?.length ?? 0) > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -101,13 +108,31 @@ export function SearchScreen({ navigation, route }: Props) {
             </View>
           ) : (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('search.popular')}</Text>
-              {POPULAR_QUERIES.map((item) => (
-                <Pressable key={item} style={styles.suggestionRow} onPress={() => submitQuery(item)}>
-                  <Text style={styles.suggestionIcon}>🔥</Text>
-                  <Text style={styles.suggestionText}>{item}</Text>
-                </Pressable>
-              ))}
+              {popularQueries.length > 0 ? (
+                <>
+                  <Text style={styles.sectionTitle}>{t('search.popular')}</Text>
+                  {popularQueries.map((item) => (
+                    <Pressable key={item} style={styles.suggestionRow} onPress={() => submitQuery(item)}>
+                      <Text style={styles.suggestionIcon}>🔥</Text>
+                      <Text style={styles.suggestionText}>{item}</Text>
+                    </Pressable>
+                  ))}
+                </>
+              ) : showCategories ? (
+                <>
+                  <Text style={styles.sectionTitle}>{t('search.browseCategories')}</Text>
+                  {(categoriesQuery.data ?? []).map((item) => (
+                    <Pressable
+                      key={item.code}
+                      style={styles.suggestionRow}
+                      onPress={() => navigation.navigate('SearchResult', { mode, category: item.code })}
+                    >
+                      <Ionicons name={getCategoryIonicon(item.icon)} size={18} color={colors.textSecondary} />
+                      <Text style={styles.suggestionText}>{item.label}</Text>
+                    </Pressable>
+                  ))}
+                </>
+              ) : null}
             </View>
           )}
         </ScrollView>

@@ -42,6 +42,8 @@ function useInvalidateReviews(restaurantId: string) {
     queryClient.invalidateQueries({ queryKey: ['reviews', restaurantId] });
     queryClient.invalidateQueries({ queryKey: ['restaurantDetail', restaurantId] });
     queryClient.invalidateQueries({ queryKey: ['myReviews'] });
+    // Points/level (Home banner, Profile) are computed from published reviews.
+    queryClient.invalidateQueries({ queryKey: ['me'] });
   };
 }
 
