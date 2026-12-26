@@ -401,6 +401,7 @@ export class ReviewService {
   async listForRestaurant(
     restaurantId: string,
     query: ReviewListQueryDto,
+    viewerId?: string,
   ): Promise<ReviewListResponse> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -437,7 +438,7 @@ export class ReviewService {
     const [photosByReviewId, avatarUrlByReviewId, countsByReviewId] = await Promise.all([
       this.batchFetchPhotos(reviewIds),
       this.batchFetchAvatarUrls(rows.map((r) => r.user.profile?.avatarPhotoId ?? null)),
-      this.batchFetchHelpfulReplyCounts(reviewIds),
+      this.batchFetchHelpfulReplyCounts(reviewIds, viewerId),
     ]);
 
     return {
@@ -733,13 +734,14 @@ export class ReviewService {
 
   private async batchFetchHelpfulReplyCounts(
     reviewIds: string[],
+    viewerId?: string,
   ): Promise<Map<string, { helpfulCount: number; replyCount: number; viewerHasMarkedHelpful: boolean }>> {
     const map = new Map<
       string,
       { helpfulCount: number; replyCount: number; viewerHasMarkedHelpful: boolean }
     >();
     if (reviewIds.length === 0) return map;
-    const [helpfulGroups, replyGroups] = await Promise.all([
+    const [helpfulGroups, replyGroups, viewerVotes] = await Promise.all([
       this.prisma.reviewHelpfulVote.groupBy({
         by: ['reviewId'],
         where: { reviewId: { in: reviewIds } },
@@ -750,6 +752,12 @@ export class ReviewService {
         where: { reviewId: { in: reviewIds }, deletedAt: null },
         _count: { _all: true },
       }),
+      viewerId
+        ? this.prisma.reviewHelpfulVote.findMany({
+            where: { reviewId: { in: reviewIds }, userId: viewerId },
+            select: { reviewId: true },
+          })
+        : Promise.resolve([]),
     ]);
     for (const id of reviewIds) {
       map.set(id, { helpfulCount: 0, replyCount: 0, viewerHasMarkedHelpful: false });
@@ -759,6 +767,9 @@ export class ReviewService {
     }
     for (const g of replyGroups) {
       map.get(g.reviewId)!.replyCount = g._count._all;
+    }
+    for (const vote of viewerVotes) {
+      map.get(vote.reviewId)!.viewerHasMarkedHelpful = true;
     }
     return map;
   }

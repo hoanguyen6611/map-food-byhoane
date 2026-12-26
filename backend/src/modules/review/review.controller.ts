@@ -3,14 +3,17 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
   Patch,
   Post,
   Query,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   FeedResponse,
@@ -25,7 +28,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RateLimitGuard } from '../auth/guards/rate-limit.guard';
 import { RateLimit } from '../auth/decorators/rate-limit.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import type { RequestUser } from '../auth/auth.types';
+import type { JwtPayload, RequestUser } from '../auth/auth.types';
 import { ReviewService } from './review.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
@@ -110,18 +113,41 @@ export class ReviewController {
 
 // Separate controller (not nested under RestaurantController) so
 // RestaurantModule doesn't need to depend on ReviewModule for this one
-// route — public, no auth required.
+// route — public, no auth required. A bearer token is optional and only
+// personalizes `viewerHasMarkedHelpful`.
 @ApiTags('Reviews')
 @Controller('restaurants/:restaurantId/reviews')
 export class RestaurantReviewController {
-  constructor(private readonly reviewService: ReviewService) {}
+  constructor(
+    private readonly reviewService: ReviewService,
+    private readonly jwt: JwtService,
+  ) {}
 
   @Get()
   list(
     @Param('restaurantId') restaurantId: string,
     @Query() query: ReviewListQueryDto,
+    @Headers('authorization') authHeader?: string,
   ): Promise<ReviewListResponse> {
-    return this.reviewService.listForRestaurant(restaurantId, query);
+    return this.reviewService.listForRestaurant(
+      restaurantId,
+      query,
+      this.extractViewerId(authHeader),
+    );
+  }
+
+  // Unlike the other optional-auth routes, a token that IS sent but no longer
+  // verifies gets a 401 instead of a silent "anonymous" answer: that would
+  // show the viewer's own votes as not cast, and their next tap would remove
+  // the vote. The 401 makes clients refresh the 15-minute token and retry.
+  private extractViewerId(authHeader?: string): string | undefined {
+    if (!authHeader?.startsWith('Bearer ')) return undefined;
+    try {
+      return this.jwt.verify<JwtPayload>(authHeader.slice('Bearer '.length))
+        .sub;
+    } catch {
+      throw new UnauthorizedException('Phiên đăng nhập đã hết hạn');
+    }
   }
 }
 

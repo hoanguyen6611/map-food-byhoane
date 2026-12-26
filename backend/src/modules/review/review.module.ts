@@ -1,6 +1,7 @@
 import { RevalidationModule } from '../revalidation/revalidation.module';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
+import { AuthModule } from '../auth/auth.module';
 import { MediaModule } from '../media/media.module';
 import { AiModule } from '../ai/ai.module';
 import { NotificationModule } from '../notification/notification.module';
@@ -37,6 +38,7 @@ import { CompositeScoreProcessor } from './composite-score.processor';
         backoff: { type: 'exponential', delay: 2000 },
       },
     }),
+    AuthModule, // JwtService, for RestaurantReviewController's optional auth
     MediaModule,
     RevalidationModule,
     AiModule,
