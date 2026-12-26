@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -37,9 +37,24 @@ export function SearchResultScreen({ route, navigation }: Props) {
   // quả"/"Kết quả cho ..." reads as if nothing is filtered when it is.
   const categoryParam = route.params?.category;
   const categoriesQuery = useCategories();
-  const categoryLabel = categoryParam
-    ? (categoriesQuery.data?.find((c) => c.code === categoryParam)?.label ?? categoryParam)
+  const area = route.params?.area;
+  const filterCategory = useFilterStore((s) => s.category);
+  // An area's own name is the more useful header when no category was tapped.
+  const headerCategory = categoryParam ?? (area ? undefined : filterCategory);
+  const categoryLabel = headerCategory
+    ? (categoriesQuery.data?.find((c) => c.code === headerCategory)?.label ?? headerCategory)
     : undefined;
+
+  // `categoryParam` outranks the Filter modal's category, so once the user
+  // changes the category in that modal the param has to go — otherwise their
+  // newer choice would be silently ignored.
+  const lastFilterCategory = useRef(filterCategory);
+  useEffect(() => {
+    if (lastFilterCategory.current === filterCategory) return;
+    lastFilterCategory.current = filterCategory;
+    if (categoryParam) navigation.setParams({ category: undefined });
+  }, [filterCategory, categoryParam, navigation]);
+
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = createStyles(colors);
@@ -58,14 +73,24 @@ export function SearchResultScreen({ route, navigation }: Props) {
   const province = useFilterStore((s) => s.province);
   const ward = useFilterStore((s) => s.ward);
   const filters: FilterValues = useMemo(
-    () => ({ distanceKm, priceMin, priceMax, minRating, openNow, facilities, cuisine, province, ward }),
-    [distanceKm, priceMin, priceMax, minRating, openNow, facilities, cuisine, province, ward],
+    () => ({
+      distanceKm,
+      priceMin,
+      priceMax,
+      minRating,
+      openNow,
+      facilities,
+      cuisine,
+      province,
+      ward,
+      category: filterCategory,
+    }),
+    [distanceKm, priceMin, priceMax, minRating, openNow, facilities, cuisine, province, ward, filterCategory],
   );
   const activeFilterCount = countActiveFilters(filters);
 
   const { location } = useDeviceLocation();
 
-  const area = route.params?.area;
   const resultsQuery = useRestaurantSearch({
     query,
     filters,

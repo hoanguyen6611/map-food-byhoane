@@ -14,7 +14,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { CuisineCode } from '@foodmap/shared-types';
+import { VN_PROVINCES, matchVnProvince, type CuisineCode } from '@foodmap/shared-types';
 import type { MainStackParamList } from '../../navigation/types';
 import { useCuisines } from '../../hooks/useCuisines';
 import { authApi } from '../../api/auth';
@@ -23,6 +23,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
 import { FONT_FAMILY } from '../../theme/fonts';
 import { AvatarPicker } from '../../components/media/AvatarPicker';
+import { SearchableSelectModal } from '../../components/SearchableSelectModal';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'EditProfile'>;
 
@@ -43,7 +44,9 @@ export function EditProfileScreen({ navigation }: Props) {
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [bio, setBio] = useState('');
+  // Always a dataset province `name` (or '') — web filters by exact match on it.
   const [homeCity, setHomeCity] = useState('');
+  const [isProvincePickerOpen, setProvincePickerOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const [favoriteCuisines, setFavoriteCuisines] = useState<CuisineCode[]>([]);
@@ -64,7 +67,7 @@ export function EditProfileScreen({ navigation }: Props) {
     if (meQuery.data && !isDirty) {
       setDisplayName(meQuery.data.profile.displayName ?? '');
       setBio(meQuery.data.profile.bio ?? '');
-      setHomeCity(meQuery.data.profile.homeCity ?? '');
+      setHomeCity(matchVnProvince(meQuery.data.profile.homeCity)?.name ?? '');
       setUsername(meQuery.data.profile.username ?? '');
       setIsPublic(meQuery.data.profile.isPublic);
       setFavoriteCuisines(meQuery.data.profile.favoriteCuisines);
@@ -215,12 +218,33 @@ export function EditProfileScreen({ navigation }: Props) {
           />
 
           <Text style={styles.label}>{t('editProfile.homeCityLabel')}</Text>
-          <TextInput
-            style={styles.input}
-            value={homeCity}
-            onChangeText={markDirty(setHomeCity)}
-            placeholder={t('editProfile.homeCityPlaceholder')}
-            placeholderTextColor={colors.textTertiary}
+          <View style={[styles.input, styles.selectRow]}>
+            <Pressable
+              style={styles.selectPressable}
+              onPress={() => setProvincePickerOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('editProfile.homeCityLabel')}
+            >
+              <Text style={[styles.selectText, !homeCity ? styles.selectPlaceholder : null]}>
+                {matchVnProvince(homeCity)?.shortName ?? t('editProfile.homeCityPlaceholder')}
+              </Text>
+            </Pressable>
+            {homeCity ? (
+              <Pressable onPress={() => markDirty(setHomeCity)('')} hitSlop={8} accessibilityRole="button">
+                <Text style={styles.selectClear}>{t('filter.clear')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <SearchableSelectModal
+            visible={isProvincePickerOpen}
+            title={t('filter.chooseProvince')}
+            options={VN_PROVINCES.map((p) => ({ code: p.code, label: p.shortName }))}
+            selectedCode={matchVnProvince(homeCity)?.code}
+            onSelect={(option) => {
+              const selected = VN_PROVINCES.find((p) => p.code === option.code);
+              if (selected) markDirty(setHomeCity)(selected.name);
+            }}
+            onClose={() => setProvincePickerOpen(false)}
           />
 
           <Text style={styles.label}>{t('editProfile.usernameLabel')}</Text>
@@ -334,6 +358,11 @@ const createStyles = (colors: ThemeColors) =>
     multiline: { minHeight: 80, textAlignVertical: 'top' },
     cardSpaced: { marginTop: 16 },
     labelSpaced: { marginTop: 16 },
+    selectRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    selectPressable: { flex: 1 },
+    selectText: { fontSize: 16, color: colors.textPrimary, fontFamily: FONT_FAMILY.body },
+    selectPlaceholder: { color: colors.textTertiary },
+    selectClear: { fontSize: 13, color: colors.primary, fontFamily: FONT_FAMILY.bodySemiBold },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       paddingHorizontal: 12,

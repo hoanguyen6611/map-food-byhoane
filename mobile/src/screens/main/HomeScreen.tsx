@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -65,10 +65,40 @@ export function HomeScreen({ navigation }: Props) {
   const cuisine = useFilterStore((s) => s.cuisine);
   const province = useFilterStore((s) => s.province);
   const ward = useFilterStore((s) => s.ward);
+  const filterCategory = useFilterStore((s) => s.category);
   const filters: FilterValues = useMemo(
-    () => ({ distanceKm, priceMin, priceMax, minRating, openNow, facilities, cuisine, province, ward }),
-    [distanceKm, priceMin, priceMax, minRating, openNow, facilities, cuisine, province, ward],
+    () => ({
+      distanceKm,
+      priceMin,
+      priceMax,
+      minRating,
+      openNow,
+      facilities,
+      cuisine,
+      province,
+      ward,
+      category: filterCategory,
+    }),
+    [distanceKm, priceMin, priceMax, minRating, openNow, facilities, cuisine, province, ward, filterCategory],
   );
+  // The Filter modal can also set a category. Whichever was picked last wins:
+  // a new modal choice drops this screen's own chip, otherwise the chip would
+  // keep overriding it (see useRestaurantSearch's `category` precedence).
+  useEffect(() => {
+    setCategory(null);
+  }, [filterCategory]);
+  const activeCategory = category ?? filterCategory ?? null;
+
+  function handleCategoryChip(code: RestaurantCategoryCode) {
+    if (activeCategory !== code) {
+      setCategory(code);
+      return;
+    }
+    setCategory(null);
+    if (filterCategory !== undefined) {
+      useFilterStore.getState().setFilters({ ...filters, category: undefined });
+    }
+  }
   const activeFilterCount = countActiveFilters(filters);
 
   const { location, isResolved: locationResolved } = useDeviceLocation();
@@ -164,11 +194,11 @@ export function HomeScreen({ navigation }: Props) {
               keyExtractor={(item) => item.code}
               contentContainerStyle={styles.chipRow}
               renderItem={({ item }) => {
-                const selected = category === item.code;
+                const selected = activeCategory === item.code;
                 return (
                   <Pressable
                     style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => setCategory((prev) => (prev === item.code ? null : item.code))}
+                    onPress={() => handleCategoryChip(item.code)}
                   >
                     <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{item.label}</Text>
                   </Pressable>

@@ -22,6 +22,7 @@ import { useFacilities } from '../../hooks/useFacilities';
 import { useAuthStore } from '../../store/authStore';
 import { formatPriceRange } from '../../lib/format';
 import { DAY_LABELS, formatVndFull } from '../../lib/restaurantLabels';
+import { getDayHoursLines } from '../../lib/openingHours';
 import { getFacilityIonicon } from '../../lib/facilityIcons';
 import { ApiError } from '../../api/client';
 import { ReviewCard } from '../../components/ReviewCard';
@@ -195,6 +196,14 @@ export function RestaurantDetailScreen({ route, navigation }: Props) {
       )}
 
       <View style={styles.body}>
+        {/* --- Permanently closed (web's detail-closed-banner) --- */}
+        {restaurant.permanentlyClosedAt ? (
+          <View style={styles.closedBanner} accessibilityRole="alert">
+            <Text style={styles.closedBannerTitle}>{t('restaurantDetail.permanentlyClosedTitle')}</Text>
+            <Text style={styles.closedBannerBody}>{t('restaurantDetail.permanentlyClosedBody')}</Text>
+          </View>
+        ) : null}
+
         {/* --- Name / category / price --- */}
         <Text style={styles.name}>{restaurant.name}</Text>
         <View style={styles.metaRow}>
@@ -269,7 +278,13 @@ export function RestaurantDetailScreen({ route, navigation }: Props) {
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>{t('restaurantDetail.openingHours')}</Text>
             <View style={[styles.badge, restaurant.isOpenNow ? styles.badgeOpen : styles.badgeClosed]}>
-              <Text style={styles.badgeText}>{restaurant.isOpenNow ? t('restaurantDetail.openNow') : t('restaurantDetail.closedNow')}</Text>
+              <Text style={styles.badgeText}>
+                {restaurant.permanentlyClosedAt
+                  ? t('restaurantDetail.permanentlyClosedTitle')
+                  : restaurant.isOpenNow
+                    ? t('restaurantDetail.openNow')
+                    : t('restaurantDetail.closedNow')}
+              </Text>
             </View>
           </View>
           {[...restaurant.openingHours]
@@ -277,9 +292,13 @@ export function RestaurantDetailScreen({ route, navigation }: Props) {
             .map((hour) => (
               <View key={hour.dayOfWeek} style={styles.hourRow}>
                 <Text style={styles.hourDay}>{DAY_LABELS[hour.dayOfWeek]}</Text>
-                <Text style={styles.hourTime}>
-                  {hour.isClosed ? t('restaurantDetail.closedDay') : `${hour.openTime} - ${hour.closeTime}`}
-                </Text>
+                <View style={styles.hourTimes}>
+                  {getDayHoursLines(hour, t('restaurantDetail.closedDay'), t('restaurantDetail.open24h')).map((line) => (
+                    <Text key={line} style={styles.hourTime}>
+                      {line}
+                    </Text>
+                  ))}
+                </View>
               </View>
             ))}
         </View>
@@ -537,9 +556,13 @@ const createStyles = (colors: ThemeColors) =>
     badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
     badgeOpen: { backgroundColor: colors.successBg },
     badgeClosed: { backgroundColor: colors.errorBg },
+    closedBanner: { backgroundColor: colors.errorBg, borderRadius: 12, padding: 12, gap: 4, marginBottom: 12 },
+    closedBannerTitle: { fontSize: 14, fontFamily: FONT_FAMILY.bodyBold, color: colors.error },
+    closedBannerBody: { fontSize: 13, lineHeight: 18, color: colors.textPrimary, fontFamily: FONT_FAMILY.body },
     badgeText: { fontSize: 12, fontFamily: FONT_FAMILY.bodyBold, color: colors.textPrimary },
     hourRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
     hourDay: { fontSize: 13, color: colors.textSecondary, fontFamily: FONT_FAMILY.meta },
+    hourTimes: { alignItems: 'flex-end', gap: 2 },
     hourTime: { fontSize: 13, color: colors.textPrimary, fontFamily: FONT_FAMILY.bodySemiBold },
     facilitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
     facilityItem: { flexDirection: 'row', alignItems: 'center', gap: 6, width: '45%' },

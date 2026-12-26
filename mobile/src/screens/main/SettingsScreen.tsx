@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { authApi } from '../../api/auth';
 import { secureStorage } from '../../lib/secureStorage';
+import { unregisterPushNotificationsAsync } from '../../lib/pushNotifications';
 import { useAuthStore } from '../../store/authStore';
 import { ApiError } from '../../api/client';
 import { useTheme, type ThemeColors, type ThemePreference } from '../../theme/ThemeContext';
@@ -82,6 +83,9 @@ export function SettingsScreen() {
   async function handleLogout() {
     setIsLoggingOut(true);
     try {
+      // Before the session is cleared — the unregister call needs the token
+      // (same order as ProfileScreen's handleLogout).
+      await unregisterPushNotificationsAsync().catch(() => undefined);
       const refreshToken = await secureStorage.getRefreshToken();
       if (refreshToken) {
         await authApi.logout({ refreshToken }).catch(() => undefined);
