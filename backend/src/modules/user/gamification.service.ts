@@ -13,6 +13,10 @@ import type { GamificationSettings } from '@foodmap/shared-types';
 
 const COFFEE_CATEGORY_CODE = 'quan_ca_phe';
 
+// prisma/seed-reviews.ts creates its demo reviewers under this domain. They
+// are not people, so they must never rank among real contributors.
+const SEED_EMAIL_PATTERN = '%@seed.local';
+
 interface ActivityCounts {
   publishedReviewCount: number;
   approvedContributionCount: number;
@@ -103,6 +107,7 @@ export class GamificationService {
         GROUP BY r.user_id
       ) hv ON hv.user_id = u.id
       WHERE u.status = 'active' AND up.is_public = true
+        AND u.email NOT LIKE ${SEED_EMAIL_PATTERN}
       ORDER BY points DESC
       LIMIT ${limit}
     `;

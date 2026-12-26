@@ -23,6 +23,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "seed": "ts-node prisma/seed.ts",
+    "seed:suspend-demo": "ts-node prisma/suspend-seed-accounts.ts",
     "perf:nearby": "k6 run k6/nearby.js",
     "perf:bounds": "k6 run k6/bounds.js",
     "perf:search": "k6 run k6/search.js"
