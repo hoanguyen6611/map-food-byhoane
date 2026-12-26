@@ -153,12 +153,37 @@ export function ProfileScreen({ navigation }: Props) {
           <Text style={styles.menuItemText}>{t('nav.editProfile')}</Text>
         </Pressable>
 
+        {user ? (
+          <Pressable
+            style={[styles.menuItem, styles.menuItemDivider]}
+            onPress={() => navigation.navigate('UserProfile', { userId: user.id })}
+          >
+            <Text style={styles.menuItemText}>{t('editProfile.viewPublicProfile')}</Text>
+          </Pressable>
+        ) : null}
+
         <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('MyReviews')}>
           <Text style={styles.menuItemText}>{t('nav.myReviews')}</Text>
         </Pressable>
 
         <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('MyContributions')}>
           <Text style={styles.menuItemText}>{t('nav.myContributions')}</Text>
+        </Pressable>
+
+        <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('MyPhotos')}>
+          <Text style={styles.menuItemText}>{t('nav.myPhotos')}</Text>
+        </Pressable>
+
+        <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('Collections')}>
+          <Text style={styles.menuItemText}>{t('nav.collections')}</Text>
+        </Pressable>
+
+        <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('Feed')}>
+          <Text style={styles.menuItemText}>{t('nav.feed')}</Text>
+        </Pressable>
+
+        <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('Leaderboard')}>
+          <Text style={styles.menuItemText}>{t('nav.leaderboard')}</Text>
         </Pressable>
 
         <Pressable style={[styles.menuItem, styles.menuItemDivider]} onPress={() => navigation.navigate('Settings')}>

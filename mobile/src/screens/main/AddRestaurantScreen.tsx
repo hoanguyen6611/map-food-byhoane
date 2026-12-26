@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -16,6 +16,7 @@ import { VN_PROVINCES } from '@foodmap/shared-types';
 import type { MainStackParamList } from '../../navigation/types';
 import { useAddRestaurantDraftStore } from '../../store/addRestaurantDraftStore';
 import { useCreateRestaurantContribution } from '../../hooks/useContributions';
+import { contributionsApi } from '../../api/contributions';
 import { useCategories } from '../../hooks/useCategories';
 import { useCuisines } from '../../hooks/useCuisines';
 import { PhotoUploadGrid } from '../../components/media/PhotoUploadGrid';
@@ -62,6 +63,35 @@ export function AddRestaurantScreen({ navigation }: Props) {
 
   const draftLocation = useAddRestaurantDraftStore((s) => s.selectedLocation);
   const clearDraftLocation = useAddRestaurantDraftStore((s) => s.clear);
+  const setDraftLocation = useAddRestaurantDraftStore((s) => s.setSelectedLocation);
+  const [mapLink, setMapLink] = useState('');
+  const [isResolvingLink, setIsResolvingLink] = useState(false);
+  const [mapLinkError, setMapLinkError] = useState<string | null>(null);
+
+  // Web's "Dán link Google Maps" — the backend follows short-link redirects
+  // and extracts the coordinates, then the result fills the same draft
+  // location SelectLocationScreen writes to.
+  async function handleApplyMapLink() {
+    const url = mapLink.trim();
+    if (!url || isResolvingLink) return;
+    setIsResolvingLink(true);
+    setMapLinkError(null);
+    try {
+      const { location } = await contributionsApi.resolveMapLink({ url });
+      if (location) {
+        setDraftLocation({ lat: location.lat, lng: location.lng });
+        setMapLink('');
+      } else {
+        setMapLinkError(t('addRestaurant.mapLinkError'));
+      }
+    } catch (error) {
+      setMapLinkError(
+        error instanceof ApiError && error.status === 429 ? t('addRestaurant.mapLinkRateLimited') : t('addRestaurant.mapLinkError'),
+      );
+    } finally {
+      setIsResolvingLink(false);
+    }
+  }
 
   const [line, setLine] = useState('');
   const [province, setProvince] = useState<VnProvince | null>(null);
@@ -160,6 +190,38 @@ export function AddRestaurantScreen({ navigation }: Props) {
                 {draftLocation ? `${draftLocation.lat.toFixed(6)}, ${draftLocation.lng.toFixed(6)}` : t('addRestaurant.chooseLocationOnMap')}
               </Text>
             </Pressable>
+
+            <Text style={styles.mapLinkOr}>{t('addRestaurant.mapLinkOr')}</Text>
+            <View style={styles.mapLinkRow}>
+              <TextInput
+                style={[styles.input, styles.mapLinkInput]}
+                placeholder={t('addRestaurant.mapLinkPlaceholder')}
+                placeholderTextColor={colors.textTertiary}
+                value={mapLink}
+                onChangeText={(text) => {
+                  setMapLink(text);
+                  setMapLinkError(null);
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                returnKeyType="done"
+                onSubmitEditing={handleApplyMapLink}
+              />
+              <Pressable
+                style={[styles.mapLinkButton, !mapLink.trim() || isResolvingLink ? styles.mapLinkButtonDisabled : null]}
+                onPress={handleApplyMapLink}
+                disabled={!mapLink.trim() || isResolvingLink}
+                accessibilityRole="button"
+              >
+                {isResolvingLink ? (
+                  <ActivityIndicator size="small" color={colors.onPrimary} />
+                ) : (
+                  <Text style={styles.mapLinkButtonText}>{t('addRestaurant.mapLinkApply')}</Text>
+                )}
+              </Pressable>
+            </View>
+            {mapLinkError ? <Text style={styles.mapLinkError}>{mapLinkError}</Text> : null}
 
             <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>{t('addRestaurant.addressLabel')}</Text>
             <TextInput style={styles.input} placeholder={t('addRestaurant.addressPlaceholder')} placeholderTextColor={colors.textTertiary} value={line} onChangeText={setLine} />
@@ -419,6 +481,13 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textPrimary,
       backgroundColor: colors.surface,
     },
+    mapLinkOr: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', marginVertical: 8 },
+    mapLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    mapLinkInput: { flex: 1, marginTop: 0 },
+    mapLinkButton: { backgroundColor: colors.primary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, minWidth: 80, alignItems: 'center' },
+    mapLinkButtonDisabled: { opacity: 0.5 },
+    mapLinkButtonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 13 },
+    mapLinkError: { fontSize: 12, color: colors.error, marginTop: 6 },
     locationButton: {
       flexDirection: 'row',
       alignItems: 'center',

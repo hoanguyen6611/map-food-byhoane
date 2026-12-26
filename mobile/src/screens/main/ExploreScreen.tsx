@@ -122,6 +122,17 @@ export function ExploreScreen({ navigation }: Props) {
               </Pressable>
             </Pressable>
 
+            <Pressable style={[styles.mapTeaser, styles.areasTeaser]} onPress={() => navigation.navigate('Areas')}>
+              <View style={styles.mapTeaserIcon}>
+                <Ionicons name="business-outline" size={26} color={colors.link} />
+              </View>
+              <View style={[styles.mapTeaserTextBlock, styles.areasTeaserText]}>
+                <Text style={styles.mapTeaserTitle}>{t('explore.areasTeaserTitle')}</Text>
+                <Text style={styles.mapTeaserSubtitle}>{t('explore.areasTeaserSubtitle')}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+            </Pressable>
+
             <Text style={styles.sectionTitle}>{t('explore.categoriesHeading')}</Text>
             <View style={styles.categoryGrid}>
               {(categoriesQuery.data ?? []).map((category) => (
@@ -213,6 +224,8 @@ const createStyles = (colors: ThemeColors) =>
       padding: 16,
       gap: 12,
     },
+    areasTeaser: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface },
+    areasTeaserText: { flex: 1 },
     mapTeaserIcon: {
       width: 44,
       height: 44,

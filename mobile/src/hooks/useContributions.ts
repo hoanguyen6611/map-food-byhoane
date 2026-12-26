@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ContributionListItemDto,
   ContributionListResponse,
+  CreateEditSuggestionRequest,
+  CreateOwnerClaimRequest,
   CreateRestaurantContributionRequest,
   StatusReportRequest,
 } from '@foodmap/shared-types';
@@ -50,6 +52,29 @@ export function useCreateStatusReport(restaurantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: StatusReportRequest) => contributionsApi.createStatusReport(restaurantId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contributions'] });
+      queryClient.invalidateQueries({ queryKey: ['restaurantDetail', restaurantId] });
+    },
+  });
+}
+
+/** `POST /restaurants/:id/owner-claim` — lands in "My Contributions" as a pending claim. */
+export function useCreateOwnerClaim(restaurantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateOwnerClaimRequest) => contributionsApi.createOwnerClaim(restaurantId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contributions'] });
+    },
+  });
+}
+
+/** `POST /restaurants/:id/edit-suggestions` — one field per suggestion, always moderated before applying. */
+export function useCreateEditSuggestion(restaurantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateEditSuggestionRequest) => contributionsApi.createEditSuggestion(restaurantId, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contributions'] });
       queryClient.invalidateQueries({ queryKey: ['restaurantDetail', restaurantId] });

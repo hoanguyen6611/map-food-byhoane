@@ -21,6 +21,16 @@ import { MyContributionsScreen } from '../screens/main/MyContributionsScreen';
 import { NotificationsScreen } from '../screens/main/NotificationsScreen';
 import { SettingsScreen } from '../screens/main/SettingsScreen';
 import { ReportContentScreen } from '../screens/main/ReportContentScreen';
+import { UserProfileScreen } from '../screens/main/UserProfileScreen';
+import { LeaderboardScreen } from '../screens/main/LeaderboardScreen';
+import { FeedScreen } from '../screens/main/FeedScreen';
+import { CollectionsScreen } from '../screens/main/CollectionsScreen';
+import { CollectionDetailScreen } from '../screens/main/CollectionDetailScreen';
+import { MyPhotosScreen } from '../screens/main/MyPhotosScreen';
+import { OwnerClaimScreen } from '../screens/main/OwnerClaimScreen';
+import { AboutScreen } from '../screens/main/AboutScreen';
+import { AreasScreen } from '../screens/main/AreasScreen';
+import { RestaurantUpdateScreen } from '../screens/main/RestaurantUpdateScreen';
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
 
@@ -99,6 +109,28 @@ export function MainStackNavigator() {
         name="ReportContent"
         component={ReportContentScreen}
         options={{ title: t('nav.reportContent'), presentation: 'modal' }}
+      />
+      <Stack.Screen name="UserProfile" component={UserProfileScreen} options={{ title: t('nav.userProfile') }} />
+      <Stack.Screen name="Leaderboard" component={LeaderboardScreen} options={{ title: t('nav.leaderboard') }} />
+      <Stack.Screen name="Feed" component={FeedScreen} options={{ title: t('nav.feed') }} />
+      <Stack.Screen name="Collections" component={CollectionsScreen} options={{ title: t('nav.collections') }} />
+      <Stack.Screen
+        name="CollectionDetail"
+        component={CollectionDetailScreen}
+        options={{ title: t('nav.collectionDetail') }}
+      />
+      <Stack.Screen name="MyPhotos" component={MyPhotosScreen} options={{ title: t('nav.myPhotos') }} />
+      <Stack.Screen name="About" component={AboutScreen} options={{ title: t('nav.about') }} />
+      <Stack.Screen name="Areas" component={AreasScreen} options={{ title: t('nav.areas') }} />
+      <Stack.Screen
+        name="RestaurantUpdate"
+        component={RestaurantUpdateScreen}
+        options={{ title: t('nav.restaurantUpdate'), presentation: 'modal' }}
+      />
+      <Stack.Screen
+        name="OwnerClaim"
+        component={OwnerClaimScreen}
+        options={{ title: t('nav.ownerClaim'), presentation: 'modal' }}
       />
     </Stack.Navigator>
   );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,9 +13,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { CreateReviewRequest, ReviewCriteriaCode } from '@foodmap/shared-types';
+import type { CreateReviewRequest, ReviewCriteriaCode, UpdateReviewRequest } from '@foodmap/shared-types';
 import type { MainStackParamList } from '../../navigation/types';
-import { useCreateReview } from '../../hooks/useReviews';
+import { useCreateReview, useUpdateReview } from '../../hooks/useReviews';
 import { useAuthStore } from '../../store/authStore';
 import { AuthGateModal } from '../../components/AuthGateModal';
 import { PhotoUploadGrid } from '../../components/media/PhotoUploadGrid';
@@ -94,29 +94,50 @@ function StarPicker({
  */
 export function WriteReviewScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
-  const { restaurantId } = route.params;
+  const { restaurantId, review: editingReview } = route.params;
+  const isEditing = editingReview !== undefined;
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const createReview = useCreateReview(restaurantId);
+  const updateReview = useUpdateReview(restaurantId);
+  const isSubmitting = createReview.isPending || updateReview.isPending;
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
-  const [overallRating, setOverallRating] = useState(0);
-  const [criteriaScores, setCriteriaScores] = useState<Partial<Record<ReviewCriteriaCode, number>>>({});
-  const [comment, setComment] = useState('');
+  // Edit mode (from My Reviews) pre-fills every field from the existing
+  // review; create mode starts blank, exactly as before.
+  const initialVisitedAt = editingReview?.visitedAt ? editingReview.visitedAt.slice(0, 10) : null;
+  const initialIsCustomDate =
+    initialVisitedAt !== null && initialVisitedAt !== todayIso() && initialVisitedAt !== yesterdayIso();
+
+  const [overallRating, setOverallRating] = useState(editingReview?.overallRating ?? 0);
+  const [criteriaScores, setCriteriaScores] = useState<Partial<Record<ReviewCriteriaCode, number>>>(() =>
+    Object.fromEntries((editingReview?.ratings ?? []).map((r) => [r.criteriaCode, r.score])),
+  );
+  const [comment, setComment] = useState(editingReview?.comment ?? '');
   const [dishInput, setDishInput] = useState('');
-  const [dishesOrdered, setDishesOrdered] = useState<string[]>([]);
-  const [billDigits, setBillDigits] = useState('');
-  const [partySize, setPartySize] = useState(0);
-  const [visitedAt, setVisitedAt] = useState<string | null>(null);
-  const [showCustomDate, setShowCustomDate] = useState(false);
-  const [customDateText, setCustomDateText] = useState('');
-  const [waitTimeMinutes, setWaitTimeMinutes] = useState('');
-  const [wouldReturn, setWouldReturn] = useState<boolean | null>(null);
+  const [dishesOrdered, setDishesOrdered] = useState<string[]>(editingReview?.dishesOrdered ?? []);
+  const [billDigits, setBillDigits] = useState(
+    editingReview?.billTotalVnd ? String(editingReview.billTotalVnd) : '',
+  );
+  const [partySize, setPartySize] = useState(editingReview?.partySize ?? 0);
+  const [visitedAt, setVisitedAt] = useState<string | null>(initialVisitedAt);
+  const [showCustomDate, setShowCustomDate] = useState(initialIsCustomDate);
+  const [customDateText, setCustomDateText] = useState(initialIsCustomDate ? (initialVisitedAt ?? '') : '');
+  const [waitTimeMinutes, setWaitTimeMinutes] = useState(
+    editingReview?.waitTimeMinutes != null ? String(editingReview.waitTimeMinutes) : '',
+  );
+  const [wouldReturn, setWouldReturn] = useState<boolean | null>(editingReview?.wouldReturn ?? null);
   const [photoIds, setPhotoIds] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
 
+  useLayoutEffect(() => {
+    if (isEditing) {
+      navigation.setOptions({ title: t('nav.editReview') });
+    }
+  }, [isEditing, navigation, t]);
+
   const ratedCriteriaCount = Object.values(criteriaScores).filter((v) => (v ?? 0) > 0).length;
-  const canSubmit = overallRating >= 1 && ratedCriteriaCount >= 1 && !createReview.isPending;
+  const canSubmit = overallRating >= 1 && ratedCriteriaCount >= 1 && !isSubmitting;
 
   function setCriteriaScore(code: ReviewCriteriaCode, score: number) {
     setCriteriaScores((prev) => ({ ...prev, [code]: prev[code] === score ? 0 : score }));
@@ -151,6 +172,47 @@ export function WriteReviewScreen({ route, navigation }: Props) {
       criteriaCode: code,
       score: criteriaScores[code]!,
     }));
+
+    if (editingReview) {
+      // PATCH: comment/dishes are always sent so clearing them sticks; the
+      // numeric extras stay "unchanged" when blank (the backend has no
+      // null-to-clear semantics for them). Photos aren't editable here —
+      // same scope as web's profile edit form.
+      const patch: UpdateReviewRequest = {
+        overallRating,
+        ratings,
+        comment: comment.trim(),
+        dishesOrdered,
+        billTotalVnd: billDigits ? Number(billDigits) : undefined,
+        partySize: partySize > 0 ? partySize : undefined,
+        visitedAt: visitedAt ?? undefined,
+        waitTimeMinutes: waitTimeMinutes ? Number(waitTimeMinutes) : undefined,
+        wouldReturn: wouldReturn ?? undefined,
+      };
+      updateReview.mutate(
+        { id: editingReview.id, body: patch },
+        {
+          onSuccess: (dto) => {
+            Alert.alert(
+              dto.status === 'published' ? t('myReviews.updatedTitle') : t('writeReview.pendingTitle'),
+              dto.status === 'published' ? undefined : t('writeReview.pendingBody'),
+              [{ text: t('common.ok'), onPress: () => navigation.goBack() }],
+            );
+          },
+          onError: (error) => {
+            if (error instanceof ApiError && error.status === 400) {
+              const message = Array.isArray(error.body?.message)
+                ? error.body!.message.join('\n')
+                : error.body?.message ?? t('writeReview.invalidData');
+              setFormError(message);
+              return;
+            }
+            setFormError(t('myReviews.updateError'));
+          },
+        },
+      );
+      return;
+    }
 
     const body: CreateReviewRequest = {
       restaurantId,
@@ -377,8 +439,12 @@ export function WriteReviewScreen({ route, navigation }: Props) {
           </Pressable>
         </View>
 
-        <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>{t('writeReview.photosLabel')}</Text>
-        <PhotoUploadGrid ownerType="review" maxPhotos={MAX_REVIEW_PHOTOS} onPhotoIdsChange={setPhotoIds} />
+        {!isEditing ? (
+          <>
+            <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>{t('writeReview.photosLabel')}</Text>
+            <PhotoUploadGrid ownerType="review" maxPhotos={MAX_REVIEW_PHOTOS} onPhotoIdsChange={setPhotoIds} />
+          </>
+        ) : null}
 
         {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
@@ -388,7 +454,7 @@ export function WriteReviewScreen({ route, navigation }: Props) {
           disabled={!canSubmit}
         >
           <Text style={styles.submitButtonText}>
-            {createReview.isPending ? t('addRestaurant.submitting') : t('writeReview.submitButton')}
+            {isSubmitting ? t('addRestaurant.submitting') : isEditing ? t('common.save') : t('writeReview.submitButton')}
           </Text>
         </Pressable>
       </ScrollView>

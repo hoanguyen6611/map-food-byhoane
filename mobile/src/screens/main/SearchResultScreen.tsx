@@ -65,7 +65,14 @@ export function SearchResultScreen({ route, navigation }: Props) {
 
   const { location } = useDeviceLocation();
 
-  const resultsQuery = useRestaurantSearch({ query, filters, location, category: route.params?.category });
+  const area = route.params?.area;
+  const resultsQuery = useRestaurantSearch({
+    query,
+    filters,
+    location,
+    category: route.params?.category,
+    area: area ? { province: area.province, district: area.district } : undefined,
+  });
   const favoriteIdsQuery = useFavoriteIds();
   const toggleFavorite = useToggleFavorite();
 
@@ -117,7 +124,9 @@ export function SearchResultScreen({ route, navigation }: Props) {
                 ? t('searchResult.headerForQuery', { query })
                 : categoryLabel
                   ? t('searchResult.headerForCategory', { category: categoryLabel })
-                  : t('searchResult.headerAll')}
+                  : area
+                    ? t('searchResult.headerForArea', { area: area.label })
+                    : t('searchResult.headerAll')}
           {resultsQuery.isSuccess ? ` · ${total}` : ''}
         </Text>
         <View style={styles.headerActions}>

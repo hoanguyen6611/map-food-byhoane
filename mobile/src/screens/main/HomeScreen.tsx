@@ -8,6 +8,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RestaurantCategoryCode, RestaurantSummaryDto } from '@foodmap/shared-types';
 import type { MainStackParamList, MainTabParamList } from '../../navigation/types';
 import { RestaurantGridCard } from '../../components/RestaurantGridCard';
+import { TrendingUpRail } from '../../components/TrendingUpRail';
 import { RestaurantCardSkeleton } from '../../components/RestaurantCard';
 import { authApi } from '../../api/auth';
 import { useFilterStore, countActiveFilters, type FilterValues } from '../../store/filterStore';
@@ -173,6 +174,10 @@ export function HomeScreen({ navigation }: Props) {
                   </Pressable>
                 );
               }}
+            />
+
+            <TrendingUpRail
+              onPressRestaurant={(restaurantId) => navigation.navigate('RestaurantDetail', { restaurantId })}
             />
 
             <Text style={styles.sectionTitle}>{t('home.topRatedHeading')}</Text>

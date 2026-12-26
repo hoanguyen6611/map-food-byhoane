@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -25,6 +25,8 @@ import { DAY_LABELS, formatVndFull } from '../../lib/restaurantLabels';
 import { getFacilityIonicon } from '../../lib/facilityIcons';
 import { ApiError } from '../../api/client';
 import { ReviewCard } from '../../components/ReviewCard';
+import { shareContent } from '../../lib/share';
+import { AddToCollectionSheet } from '../../components/AddToCollectionSheet';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
 import { FONT_FAMILY } from '../../theme/fonts';
 
@@ -52,12 +54,39 @@ export function RestaurantDetailScreen({ route, navigation }: Props) {
   const facilitiesQuery = useFacilities();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [isCollectionSheetOpen, setCollectionSheetOpen] = useState(false);
   const favoriteIdsQuery = useFavoriteIds();
   const toggleFavorite = useToggleFavorite();
   const isFavorited = favoriteIdsQuery.data?.has(restaurantId) ?? false;
   const { colors } = useTheme();
   const { t } = useTranslation();
+
   const styles = createStyles(colors);
+
+  // Web's ShareButton — header-right, once the restaurant has loaded.
+  const shareTarget = detailQuery.data;
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: shareTarget
+        ? () => (
+            <Pressable
+              onPress={() =>
+                shareContent({
+                  title: shareTarget.name,
+                  message: `${shareTarget.name} — ${shareTarget.address.fullAddressText}`,
+                  path: `/restaurant/${shareTarget.slug}`,
+                })
+              }
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('share.button')}
+            >
+              <Ionicons name="share-outline" size={22} color={colors.primary} />
+            </Pressable>
+          )
+        : undefined,
+    });
+  }, [navigation, shareTarget, colors.primary, t]);
 
   if (detailQuery.isLoading) {
     return (
@@ -355,6 +384,44 @@ export function RestaurantDetailScreen({ route, navigation }: Props) {
           )}
         </View>
 
+        {/* --- Status report / edit suggestion entry --- */}
+        {isAuthenticated ? (
+          <Pressable
+            style={styles.section}
+            onPress={() => navigation.navigate('RestaurantUpdate', { restaurantId })}
+            accessibilityRole="button"
+          >
+            <Text style={styles.sectionTitle}>{t('restaurantUpdate.entryTitle')}</Text>
+            <Text style={styles.emptyInlineText}>{t('restaurantUpdate.entryBody')}</Text>
+            <Text style={styles.linkText}>{t('restaurantUpdate.entryLink')}</Text>
+          </Pressable>
+        ) : null}
+
+        {/* --- Owner claim (web's OwnerClaimForm entry) — only while unclaimed --- */}
+        {!restaurant.hasOwner && isAuthenticated ? (
+          <Pressable
+            style={styles.section}
+            onPress={() => navigation.navigate('OwnerClaim', { restaurantId, restaurantName: restaurant.name })}
+            accessibilityRole="button"
+          >
+            <Text style={styles.sectionTitle}>{t('ownerClaim.question')}</Text>
+            <Text style={styles.emptyInlineText}>{t('ownerClaim.body')}</Text>
+            <Text style={styles.linkText}>{t('ownerClaim.button')}</Text>
+          </Pressable>
+        ) : null}
+
+        {/* --- Add to collection --- */}
+        {isAuthenticated ? (
+          <Pressable
+            style={styles.collectionButton}
+            onPress={() => setCollectionSheetOpen(true)}
+            accessibilityRole="button"
+          >
+            <Ionicons name="albums-outline" size={18} color={colors.primary} />
+            <Text style={styles.collectionButtonText}>{t('collections.addToCollection')}</Text>
+          </Pressable>
+        ) : null}
+
         {/* --- Action buttons --- */}
         <View style={styles.actionsRow}>
           <Pressable
@@ -394,6 +461,12 @@ export function RestaurantDetailScreen({ route, navigation }: Props) {
           <Text style={styles.authHint}>{t('restaurantDetail.authHint')}</Text>
         ) : null}
       </View>
+
+      <AddToCollectionSheet
+        visible={isCollectionSheetOpen}
+        restaurantId={restaurantId}
+        onDismiss={() => setCollectionSheetOpen(false)}
+      />
     </ScrollView>
   );
 }
@@ -503,6 +576,19 @@ const createStyles = (colors: ThemeColors) =>
     linkText: { fontSize: 14, color: colors.link, fontFamily: FONT_FAMILY.bodyBold, marginTop: 8 },
     linkTextSpaced: { marginTop: 10 },
     actionsRow: { flexDirection: 'row', gap: 10, marginTop: 24 },
+    collectionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      marginTop: 24,
+      paddingVertical: 12,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
+    },
+    collectionButtonText: { color: colors.primary, fontFamily: FONT_FAMILY.buttonSemiBold, fontSize: 14 },
     actionButton: {
       flex: 1,
       flexDirection: 'row',

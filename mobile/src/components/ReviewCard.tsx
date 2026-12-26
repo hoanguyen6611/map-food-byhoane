@@ -1,8 +1,12 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import type { ReviewDto } from '@foodmap/shared-types';
+import type { MainStackParamList } from '../navigation/types';
 import { formatReviewDate, formatVndFull } from '../lib/reviewLabels';
+import { ReviewCardFooter } from './ReviewCardFooter';
 import { useTheme, type ThemeColors } from '../theme/ThemeContext';
 import { FONT_FAMILY } from '../theme/fonts';
 
@@ -31,13 +35,23 @@ export function ReviewCard({ review, compact = false }: ReviewCardProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = createStyles(colors);
+  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  // Anonymized authors (private profile) get no link — same rule as web.
+  const canOpenAuthor = !review.author.isAnonymized;
 
   return (
     <View style={[styles.card, compact ? styles.cardCompact : null]}>
       <View style={styles.headerRow}>
-        <Text style={styles.author} numberOfLines={1}>
-          {review.author.displayName}
-        </Text>
+        <Pressable
+          style={styles.authorPressable}
+          disabled={!canOpenAuthor}
+          onPress={() => navigation.navigate('UserProfile', { userId: review.author.id })}
+          accessibilityRole={canOpenAuthor ? 'link' : undefined}
+        >
+          <Text style={styles.author} numberOfLines={1}>
+            {review.author.displayName}
+          </Text>
+        </Pressable>
         <Text style={styles.date}>{formatReviewDate(review.createdAt)}</Text>
       </View>
 
@@ -103,6 +117,8 @@ export function ReviewCard({ review, compact = false }: ReviewCardProps) {
               </Text>
             </View>
           ) : null}
+
+          {review.status === 'published' ? <ReviewCardFooter review={review} /> : null}
         </>
       ) : null}
     </View>
@@ -118,7 +134,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     cardCompact: { paddingVertical: 8 },
     headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    author: { fontSize: 14, fontFamily: FONT_FAMILY.bodyBold, color: colors.textPrimary, flexShrink: 1, marginRight: 8 },
+    authorPressable: { flexShrink: 1, marginRight: 8 },
+    author: { fontSize: 14, fontFamily: FONT_FAMILY.bodyBold, color: colors.textPrimary },
     date: { fontSize: 12, color: colors.textTertiary, fontFamily: FONT_FAMILY.meta },
     ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
     starsRow: { flexDirection: 'row', gap: 1 },

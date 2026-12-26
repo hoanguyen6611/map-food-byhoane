@@ -20,6 +20,7 @@ const TYPE_LABEL_KEYS: Record<ContributionType, string> = {
   edit_suggestion: 'submissionStatus.kindEditSuggestion',
   status_update: 'submissionStatus.kindStatusUpdate',
   closure_report: 'submissionStatus.kindClosureReport',
+  owner_claim: 'submissionStatus.kindOwnerClaim',
 };
 
 // Collapses SubmissionStatusScreen's multi-step timeline into a single

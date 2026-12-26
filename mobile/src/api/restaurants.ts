@@ -3,6 +3,7 @@ import type {
   RestaurantCategoryCode,
   RestaurantDetailDto,
   RestaurantSummaryDto,
+  TrendingUpRestaurantDto,
 } from '@foodmap/shared-types';
 import { apiClient } from './client';
 import type { BoundsBox } from '../lib/geo';
@@ -67,4 +68,13 @@ export const restaurantsApi = {
    * normal, honest response (below-threshold or never generated), not an error.
    */
   aiSummary: (id: string) => apiClient.get<AISummaryResponseDto>(`/restaurants/${id}/ai-summary`),
+
+  /** "Quán đang lên" — biggest 7-day page-view growth, same feed as web's home section. */
+  trendingUp: (params: { province?: string; limit?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (params.province) query.set('province', params.province);
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return apiClient.get<TrendingUpRestaurantDto[]>(`/restaurants/trending-up${qs ? `?${qs}` : ''}`);
+  },
 };

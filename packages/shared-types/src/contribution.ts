@@ -164,10 +164,13 @@ export type PowerOutletLevel = 'plenty' | 'some' | 'none';
 // Discriminated union — `kind` determines which fields are relevant.
 // hours_change/moved/wrong_info/closure never auto-apply to the live
 // restaurant regardless of moderation outcome (PRD: "does not auto-hide").
+// Level field names match CreateStatusReportDto exactly (`crowdedLevel` /
+// `seatLevel` / `outletLevel`) — the backend's ValidationPipe runs with
+// forbidNonWhitelisted, so a generic `level` key would be rejected with 400.
 export type StatusReportRequest =
-  | { kind: 'crowded'; level: CrowdedLevel }
-  | { kind: 'seat'; level: SeatAvailabilityLevel }
-  | { kind: 'outlet'; level: PowerOutletLevel }
+  | { kind: 'crowded'; crowdedLevel: CrowdedLevel }
+  | { kind: 'seat'; seatLevel: SeatAvailabilityLevel }
+  | { kind: 'outlet'; outletLevel: PowerOutletLevel }
   | { kind: 'parking'; hasCarParking: boolean; hasMotorbikeParking: boolean; isFree?: boolean; notes?: string }
   | { kind: 'hours_change' | 'moved' | 'wrong_info'; description: string }
   | { kind: 'closure'; description?: string };

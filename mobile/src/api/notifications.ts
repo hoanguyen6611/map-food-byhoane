@@ -16,4 +16,6 @@ export const notificationsApi = {
   },
 
   markRead: (id: string) => apiClient.patch<NotificationDto>(`/me/notifications/${id}/read`),
+
+  markAllRead: () => apiClient.patch<void>('/me/notifications/read-all'),
 };

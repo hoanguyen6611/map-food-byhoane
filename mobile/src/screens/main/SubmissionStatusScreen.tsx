@@ -14,6 +14,7 @@ const CONTENT_KIND_LABEL_KEYS: Record<string, string> = {
   edit_suggestion: 'submissionStatus.kindEditSuggestion',
   status_update: 'submissionStatus.kindStatusUpdate',
   closure_report: 'submissionStatus.kindClosureReport',
+  owner_claim: 'submissionStatus.kindOwnerClaim',
 };
 
 /**

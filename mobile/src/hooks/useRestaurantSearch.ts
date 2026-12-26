@@ -22,6 +22,17 @@ interface UseRestaurantSearchParams {
   category?: RestaurantCategoryCode;
   /** Overrides the default relevance/rating ordering — e.g. Explore's "Xu hướng"/"Mới mở" segments. */
   sort?: SearchSort;
+  /**
+   * Area browse (Areas screen -> web's /district/[slug] equivalent): takes
+   * priority over the global filter's province/ward, and adds the `district`
+   * exact-match the filter modal doesn't expose.
+   */
+  area?: SearchArea;
+}
+
+export interface SearchArea {
+  province?: string;
+  district?: string;
 }
 
 /**
@@ -37,6 +48,7 @@ export function useRestaurantSearch({
   enabled = true,
   category,
   sort,
+  area,
 }: UseRestaurantSearchParams) {
   const effectiveCategory = category ?? filters.category;
 
@@ -49,6 +61,8 @@ export function useRestaurantSearch({
       location?.longitude,
       effectiveCategory ?? null,
       sort ?? null,
+      area?.province ?? null,
+      area?.district ?? null,
     ],
     queryFn: ({ pageParam }) => {
       const base = {
@@ -62,8 +76,9 @@ export function useRestaurantSearch({
         facilities: filters.facilities,
         cuisine: filters.cuisine,
         category: effectiveCategory,
-        province: filters.province,
-        ward: filters.ward,
+        province: area ? area.province : filters.province,
+        ward: area ? undefined : filters.ward,
+        district: area?.district,
         sort,
         page: pageParam as number,
         pageSize: PAGE_SIZE,

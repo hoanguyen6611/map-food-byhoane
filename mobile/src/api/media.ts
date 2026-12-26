@@ -1,10 +1,18 @@
-import type { ConfirmUploadRequest, CreateUploadUrlRequest, CreateUploadUrlResponse, MediaOwnerType, PhotoDto } from '@foodmap/shared-types';
+import type { ConfirmUploadRequest, CreateUploadUrlRequest, CreateUploadUrlResponse, MediaOwnerType, MyPhotoListResponse, PhotoDto } from '@foodmap/shared-types';
 import { apiClient } from './client';
 
 export const mediaApi = {
   createUploadUrl: (body: CreateUploadUrlRequest) => apiClient.post<CreateUploadUrlResponse>('/media/upload-url', body),
   confirm: (body: ConfirmUploadRequest) => apiClient.post<PhotoDto>('/media/confirm', body),
   remove: (photoId: string) => apiClient.delete<void>(`/media/${photoId}`),
+  /** `GET /me/photos` — every photo the current user uploaded, any owner type. */
+  listMine: (params: { page?: number; pageSize?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (params.page !== undefined) query.set('page', String(params.page));
+    if (params.pageSize !== undefined) query.set('pageSize', String(params.pageSize));
+    const qs = query.toString();
+    return apiClient.get<MyPhotoListResponse>(`/me/photos${qs ? `?${qs}` : ''}`);
+  },
 };
 
 /**

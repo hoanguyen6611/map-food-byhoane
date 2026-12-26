@@ -1,5 +1,8 @@
 import type {
   CreateReviewRequest,
+  ReviewReplyDto,
+  ReviewReplyListResponse,
+  ToggleHelpfulResponse,
   MyReviewListResponse,
   ReviewDto,
   ReviewListResponse,
@@ -39,6 +42,13 @@ export const reviewsApi = {
   update: (id: string, body: UpdateReviewRequest) => apiClient.patch<ReviewDto>(`/reviews/${id}`, body),
 
   remove: (id: string) => apiClient.delete<void>(`/reviews/${id}`),
+
+  /** Toggles the viewer's "Hữu ích" vote — returns the authoritative new count/state. */
+  toggleHelpful: (id: string) => apiClient.post<ToggleHelpfulResponse>(`/reviews/${id}/helpful`),
+
+  listReplies: (id: string) => apiClient.get<ReviewReplyListResponse>(`/reviews/${id}/replies`),
+
+  createReply: (id: string, body: string) => apiClient.post<ReviewReplyDto>(`/reviews/${id}/replies`, { body }),
 
   listMine: (params: { page?: number; pageSize?: number } = {}) => {
     const query = new URLSearchParams();

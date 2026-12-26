@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MyReviewDto } from '@foodmap/shared-types';
 import type { MainStackParamList } from '../../navigation/types';
-import { useMyReviews } from '../../hooks/useReviews';
+import { useDeleteReview, useMyReviews } from '../../hooks/useReviews';
 import { formatReviewDate } from '../../lib/reviewLabels';
 import { useTheme, type ThemeColors } from '../../theme/ThemeContext';
 
@@ -23,9 +23,35 @@ function Stars({ rating, colors, styles }: { rating: number; colors: ThemeColors
   );
 }
 
-function MyReviewRow({ review, onPress, colors }: { review: MyReviewDto; onPress: () => void; colors: ThemeColors }) {
+function MyReviewRow({
+  review,
+  onPress,
+  onEdit,
+  colors,
+}: {
+  review: MyReviewDto;
+  onPress: () => void;
+  onEdit: () => void;
+  colors: ThemeColors;
+}) {
   const { t } = useTranslation();
   const styles = createStyles(colors);
+  const deleteReview = useDeleteReview(review.restaurant.id);
+
+  function confirmDelete() {
+    Alert.alert(t('myReviews.deleteTitle'), t('myReviews.deleteConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('myReviews.delete'),
+        style: 'destructive',
+        onPress: () =>
+          deleteReview.mutate(review.id, {
+            onError: () => Alert.alert(t('myReviews.deleteError')),
+          }),
+      },
+    ]);
+  }
+
   return (
     <Pressable style={styles.row} onPress={onPress}>
       <View style={styles.thumb}>
@@ -57,7 +83,29 @@ function MyReviewRow({ review, onPress, colors }: { review: MyReviewDto; onPress
             {review.comment}
           </Text>
         ) : null}
-        <Text style={styles.date}>{formatReviewDate(review.createdAt)}</Text>
+        <View style={styles.footerRow}>
+          <Text style={styles.date}>{formatReviewDate(review.createdAt)}</Text>
+          <View style={styles.actionsRow}>
+            <Pressable onPress={onEdit} hitSlop={8} accessibilityRole="button" style={styles.actionButton}>
+              <Ionicons name="create-outline" size={14} color={colors.textSecondary} />
+              <Text style={styles.actionText}>{t('myReviews.edit')}</Text>
+            </Pressable>
+            <Pressable
+              onPress={confirmDelete}
+              disabled={deleteReview.isPending}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={styles.actionButton}
+            >
+              {deleteReview.isPending ? (
+                <ActivityIndicator size="small" color={colors.error} />
+              ) : (
+                <Ionicons name="trash-outline" size={14} color={colors.error} />
+              )}
+              <Text style={[styles.actionText, styles.actionTextDanger]}>{t('myReviews.delete')}</Text>
+            </Pressable>
+          </View>
+        </View>
       </View>
     </Pressable>
   );
@@ -114,6 +162,7 @@ export function MyReviewsScreen({ navigation }: Props) {
             review={item}
             colors={colors}
             onPress={() => navigation.navigate('RestaurantDetail', { restaurantId: item.restaurant.id })}
+            onEdit={() => navigation.navigate('WriteReview', { restaurantId: item.restaurant.id, review: item })}
           />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -179,7 +228,12 @@ const createStyles = (colors: ThemeColors) =>
     badgeText: { fontSize: 10, fontWeight: '700', color: colors.warning },
     badgeTextRejected: { color: colors.error },
     comment: { fontSize: 13, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
-    date: { fontSize: 11, color: colors.textTertiary, marginTop: 6 },
+    date: { fontSize: 11, color: colors.textTertiary },
+    footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+    actionsRow: { flexDirection: 'row', gap: 16 },
+    actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    actionText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+    actionTextDanger: { color: colors.error },
     separator: { height: 1, backgroundColor: colors.divider, marginHorizontal: 16 },
     pagerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingVertical: 20 },
     pagerButton: { backgroundColor: colors.surfaceAlt, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 16 },

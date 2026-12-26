@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { FooterSettings } from '@foodmap/shared-types';
+import type { MainStackParamList } from '../../navigation/types';
+import { useSiteSettings } from '../../hooks/useSiteSettings';
+import { webUrl } from '../../lib/share';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { authApi } from '../../api/auth';
@@ -30,7 +36,30 @@ import { FONT_FAMILY } from '../../theme/fonts';
  * (`useAuthStore.getState().clearSession()`), which flips
  * `isAuthenticated` and lets RootNavigator fall back to the Auth stack.
  */
+type FooterLinkKey = keyof FooterSettings['links'];
+const FOOTER_LINK_KEYS: FooterLinkKey[] = ['terms', 'privacy', 'communityGuidelines', 'contact'];
+const SOCIAL_ICONS: Record<keyof FooterSettings['social'], keyof typeof Ionicons.glyphMap> = {
+  facebook: 'logo-facebook',
+  instagram: 'logo-instagram',
+  tiktok: 'logo-tiktok',
+};
+
+/**
+ * Footer links are admin-set as an internal web path ("/terms"), a full URL
+ * or a mailto: — same three forms web's SiteFooter accepts. An internal path
+ * needs WEB_APP_URL to become openable; without it the link is hidden.
+ */
+function resolveFooterHref(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/')) return webUrl(trimmed);
+  return trimmed;
+}
+
 export function SettingsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const siteSettingsQuery = useSiteSettings();
+  const footer = siteSettingsQuery.data?.footer;
   const { colors, preference, setPreference } = useTheme();
   const { t } = useTranslation();
   const { preference: localePreference, setPreference: setLocalePreference } = useLocale();
@@ -98,8 +127,26 @@ export function SettingsScreen() {
     }
   }
 
+  async function openLink(href: string) {
+    try {
+      await Linking.openURL(href);
+    } catch {
+      Alert.alert(t('settings.linkOpenError'));
+    }
+  }
+
+  const footerLinks = FOOTER_LINK_KEYS.flatMap((key) => {
+    const href = footer ? resolveFooterHref(footer.links[key]) : null;
+    return href ? [{ key, href }] : [];
+  });
+  const socialLinks = footer
+    ? (Object.keys(SOCIAL_ICONS) as (keyof FooterSettings['social'])[]).flatMap((key) =>
+        footer.social[key].trim() ? [{ key, href: footer.social[key].trim() }] : [],
+      )
+    : [];
+
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.sectionTitle}>{t('settings.appearance')}</Text>
       <View style={styles.segmentRow}>
         {themeOptions.map((option) => {
@@ -131,6 +178,28 @@ export function SettingsScreen() {
           );
         })}
       </View>
+
+      <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>{t('settings.aboutSection')}</Text>
+      <Pressable style={styles.linkRow} onPress={() => navigation.navigate('About')} accessibilityRole="link">
+        <Text style={styles.menuItemText}>{t('settings.aboutLink')}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+      </Pressable>
+      {footerLinks.map(({ key, href }) => (
+        <Pressable key={key} style={styles.linkRow} onPress={() => openLink(href)} accessibilityRole="link">
+          <Text style={styles.menuItemText}>{t(`settings.${key}`)}</Text>
+          <Ionicons name="open-outline" size={16} color={colors.textTertiary} />
+        </Pressable>
+      ))}
+      {socialLinks.length > 0 ? (
+        <View style={styles.socialRow}>
+          <Text style={styles.socialLabel}>{t('settings.followUs')}</Text>
+          {socialLinks.map(({ key, href }) => (
+            <Pressable key={key} onPress={() => openLink(href)} hitSlop={8} accessibilityRole="link" accessibilityLabel={key}>
+              <Ionicons name={SOCIAL_ICONS[key]} size={22} color={colors.textSecondary} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>{t('settings.account')}</Text>
       <Pressable style={styles.menuItem} onPress={handleLogout} disabled={isLoggingOut}>
@@ -166,13 +235,33 @@ export function SettingsScreen() {
           </Pressable>
         ) : null}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background, padding: 20 },
+    container: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 20, paddingBottom: 40 },
+    linkRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 14,
+      paddingHorizontal: 4,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    socialRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 16,
+      paddingVertical: 14,
+      paddingHorizontal: 4,
+      borderTopWidth: 1,
+      borderTopColor: colors.divider,
+    },
+    socialLabel: { flex: 1, fontSize: 14, color: colors.textSecondary, fontFamily: FONT_FAMILY.body },
     sectionTitle: {
       fontSize: 13,
       fontFamily: FONT_FAMILY.bodyBold,

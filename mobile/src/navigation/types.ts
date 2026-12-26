@@ -1,5 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { RestaurantCategoryCode } from '@foodmap/shared-types';
+import type { RestaurantCategoryCode, ReviewDto } from '@foodmap/shared-types';
 
 /**
  * Typed navigation graph matching the sitemap in docs/03-sitemap-userflow.md
@@ -24,6 +24,9 @@ import type { RestaurantCategoryCode } from '@foodmap/shared-types';
  * involved) — this module scaffolds the navigation graph only, no real
  * business logic (Module 1 scope, see docs/build-prompts/01-foundations.md).
  */
+
+/** Section ids match web's /about?section= values. */
+export type AboutSection = 'cach-cham-diem' | 'tieu-chi' | 'kiem-duyet' | 'du-lieu' | 'cap-do-thanh-vien';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -63,14 +66,27 @@ export type MainStackParamList = {
   // (see SearchResultScreen.tsx), turning this same search flow into the
   // "pick a restaurant to review" step rather than building a separate picker.
   // `category` — set when arriving from a Home/Explore category chip/tile.
-  SearchResult: { query?: string; mode?: 'writeReview'; category?: RestaurantCategoryCode } | undefined;
+  // `area` — from the Areas screen (web's /district/[slug] equivalent);
+  // `label` is what the header shows.
+  SearchResult:
+    | {
+        query?: string;
+        mode?: 'writeReview';
+        category?: RestaurantCategoryCode;
+        area?: { province?: string; district?: string; label: string };
+      }
+    | undefined;
+  Areas: undefined;
   Filter: undefined;
   Map: undefined;
   RestaurantDetail: { restaurantId: string };
   PhotoGallery: { restaurantId: string };
   Menu: { restaurantId: string };
   Reviews: { restaurantId: string };
-  WriteReview: { restaurantId: string };
+  // `review` — set from My Reviews' "Sửa" button: the screen pre-fills from
+  // it and PATCHes instead of POSTing (same editable set as web's profile
+  // edit: rating, criteria, comment and the optional visit details).
+  WriteReview: { restaurantId: string; review?: ReviewDto };
   AddRestaurant: undefined;
   SelectLocation: undefined;
   UploadMedia: undefined;
@@ -81,6 +97,17 @@ export type MainStackParamList = {
   Notifications: undefined;
   Settings: undefined;
   ReportContent: { targetType: 'restaurant' | 'review'; targetId: string };
+  // Parity with web's /profile/[id], /leaderboard, /feed, /collections,
+  // the profile "Ảnh" tab and the restaurant page's owner-claim form.
+  UserProfile: { userId: string };
+  Leaderboard: undefined;
+  Feed: undefined;
+  Collections: undefined;
+  CollectionDetail: { collectionId: string };
+  MyPhotos: undefined;
+  OwnerClaim: { restaurantId: string; restaurantName: string };
+  About: { section?: AboutSection } | undefined;
+  RestaurantUpdate: { restaurantId: string };
 };
 
 declare global {

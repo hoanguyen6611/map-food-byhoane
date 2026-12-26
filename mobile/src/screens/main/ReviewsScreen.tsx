@@ -16,10 +16,9 @@ type Props = NativeStackScreenProps<MainStackParamList, 'Reviews'>;
 
 const SORT_OPTION_KEYS: { value: ReviewSort; labelKey: string }[] = [
   { value: 'newest', labelKey: 'reviews.sortNewest' },
-  // These two currently behave identically to 'newest' server-side (no
-  // helpfulness-vote model or review-photo support exists yet) — offered
-  // here for forward-compat with the sort contract, not because they
-  // produce different results today.
+  // Both genuinely reorder server-side now: 'most_helpful' by real
+  // ReviewHelpfulVote counts (votable via ReviewCardFooter), 'has_photos'
+  // via ReviewService.listForRestaurantSortedByPhotos.
   { value: 'most_helpful', labelKey: 'reviews.sortMostHelpful' },
   { value: 'has_photos', labelKey: 'reviews.sortHasPhotos' },
 ];

@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -13,7 +14,9 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CuisineCode } from '@foodmap/shared-types';
 import type { MainStackParamList } from '../../navigation/types';
+import { useCuisines } from '../../hooks/useCuisines';
 import { authApi } from '../../api/auth';
 import { ApiError } from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
@@ -26,6 +29,9 @@ type Props = NativeStackScreenProps<MainStackParamList, 'EditProfile'>;
 // Per docs/06-database-erd.md / UpdateProfileRequest contract: VN phone
 // format, `+84` or leading `0` followed by 9-10 digits.
 const VN_PHONE_REGEX = /^(\+84|0)\d{9,10}$/;
+// Mirrors UpdateProfileDto's USERNAME_REGEX — the backend stays the source of truth.
+const USERNAME_REGEX = /^[a-z][a-z0-9_]{2,23}$/;
+const URL_REGEX = /^https?:\/\/\S+$/i;
 
 export function EditProfileScreen({ navigation }: Props) {
   const { t } = useTranslation();
@@ -38,6 +44,13 @@ export function EditProfileScreen({ navigation }: Props) {
   const [phone, setPhone] = useState('');
   const [bio, setBio] = useState('');
   const [homeCity, setHomeCity] = useState('');
+  const [username, setUsername] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
+  const [favoriteCuisines, setFavoriteCuisines] = useState<CuisineCode[]>([]);
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const cuisinesQuery = useCuisines();
   const [newAvatarPhotoId, setNewAvatarPhotoId] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -52,6 +65,11 @@ export function EditProfileScreen({ navigation }: Props) {
       setDisplayName(meQuery.data.profile.displayName ?? '');
       setBio(meQuery.data.profile.bio ?? '');
       setHomeCity(meQuery.data.profile.homeCity ?? '');
+      setUsername(meQuery.data.profile.username ?? '');
+      setIsPublic(meQuery.data.profile.isPublic);
+      setFavoriteCuisines(meQuery.data.profile.favoriteCuisines);
+      setFacebookUrl(meQuery.data.profile.facebookUrl ?? '');
+      setInstagramUrl(meQuery.data.profile.instagramUrl ?? '');
     }
   }, [meQuery.data, isDirty]);
 
@@ -64,7 +82,15 @@ export function EditProfileScreen({ navigation }: Props) {
 
   const displayNameValid = displayName.trim().length >= 2 && displayName.trim().length <= 50;
   const phoneValid = phone.trim().length === 0 || VN_PHONE_REGEX.test(phone.trim());
-  const canSave = displayNameValid && phoneValid && !isSaving;
+  const usernameValid = username.trim().length === 0 || USERNAME_REGEX.test(username.trim());
+  const facebookValid = facebookUrl.trim().length === 0 || URL_REGEX.test(facebookUrl.trim());
+  const instagramValid = instagramUrl.trim().length === 0 || URL_REGEX.test(instagramUrl.trim());
+  const canSave = displayNameValid && phoneValid && usernameValid && facebookValid && instagramValid && !isSaving;
+
+  function toggleCuisine(code: CuisineCode) {
+    setIsDirty(true);
+    setFavoriteCuisines((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+  }
 
   async function handleSave() {
     if (!canSave) {
@@ -73,11 +99,19 @@ export function EditProfileScreen({ navigation }: Props) {
     setIsSaving(true);
     setErrorMessage(null);
     setPhoneError(null);
+    setUsernameError(null);
     try {
       const updated = await authApi.updateProfile({
         displayName: displayName.trim(),
         bio: bio.trim(),
         homeCity: homeCity.trim(),
+        // Same as web's EditProfileModal: blank optional fields are omitted
+        // (left unchanged) rather than sent as empty strings.
+        ...(username.trim() ? { username: username.trim() } : {}),
+        isPublic,
+        favoriteCuisines,
+        ...(facebookUrl.trim() ? { facebookUrl: facebookUrl.trim() } : {}),
+        ...(instagramUrl.trim() ? { instagramUrl: instagramUrl.trim() } : {}),
         ...(phone.trim().length > 0 ? { phone: phone.trim() } : {}),
         // Untouched avatar stays untouched — only send it when the picker
         // actually produced a new, confirmed photo this session.
@@ -87,10 +121,14 @@ export function EditProfileScreen({ navigation }: Props) {
       setUser(updated.user);
       navigation.goBack();
     } catch (error) {
-      if (error instanceof ApiError && error.status === 400) {
+      if (error instanceof ApiError && error.status === 409) {
+        setUsernameError(t('editProfile.usernameTaken'));
+      } else if (error instanceof ApiError && error.status === 400 && /phone/i.test(error.message)) {
         // Surface the API's validation message inline; it's the source of
         // truth for phone-format errors (client-side check is best-effort).
         setPhoneError(error.message);
+      } else if (error instanceof ApiError && error.status === 400 && /username/i.test(error.message)) {
+        setUsernameError(t('editProfile.usernameError'));
       } else if (error instanceof ApiError) {
         setErrorMessage(error.message);
       } else {
@@ -184,6 +222,80 @@ export function EditProfileScreen({ navigation }: Props) {
             placeholder={t('editProfile.homeCityPlaceholder')}
             placeholderTextColor={colors.textTertiary}
           />
+
+          <Text style={styles.label}>{t('editProfile.usernameLabel')}</Text>
+          <TextInput
+            style={styles.input}
+            value={username}
+            onChangeText={(value) => {
+              markDirty(setUsername)(value.toLowerCase());
+              setUsernameError(null);
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={24}
+            placeholder={t('editProfile.usernamePlaceholder')}
+            placeholderTextColor={colors.textTertiary}
+          />
+          {usernameError || !usernameValid ? (
+            <Text style={styles.fieldError}>{usernameError ?? t('editProfile.usernameError')}</Text>
+          ) : null}
+        </View>
+
+        <View style={[styles.card, styles.cardSpaced]}>
+          <Text style={styles.label}>{t('editProfile.favoriteCuisinesLabel')}</Text>
+          <View style={styles.chipsRow}>
+            {(cuisinesQuery.data ?? []).map((cuisine) => {
+              const code = cuisine.code as CuisineCode;
+              const selected = favoriteCuisines.includes(code);
+              return (
+                <Pressable
+                  key={cuisine.code}
+                  style={[styles.chip, selected ? styles.chipSelected : null]}
+                  onPress={() => toggleCuisine(code)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
+                >
+                  <Text style={[styles.chipText, selected ? styles.chipTextSelected : null]}>{cuisine.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.label, styles.labelSpaced]}>{t('editProfile.socialLinksLabel')}</Text>
+          <TextInput
+            style={styles.input}
+            value={facebookUrl}
+            onChangeText={markDirty(setFacebookUrl)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            placeholder={t('editProfile.facebookPlaceholder')}
+            placeholderTextColor={colors.textTertiary}
+          />
+          <TextInput
+            style={styles.input}
+            value={instagramUrl}
+            onChangeText={markDirty(setInstagramUrl)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            placeholder={t('editProfile.instagramPlaceholder')}
+            placeholderTextColor={colors.textTertiary}
+          />
+          {!facebookValid || !instagramValid ? <Text style={styles.fieldError}>{t('editProfile.urlError')}</Text> : null}
+        </View>
+
+        <View style={[styles.card, styles.cardSpaced, styles.switchRow]}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchLabel}>{t('editProfile.publicToggleLabel')}</Text>
+            <Text style={styles.switchSub}>{t('editProfile.publicToggleSub')}</Text>
+          </View>
+          <Switch
+            value={isPublic}
+            onValueChange={markDirty(setIsPublic)}
+            trackColor={{ true: colors.primary }}
+          />
         </View>
 
         <Pressable style={[styles.button, !canSave && styles.buttonDisabled]} onPress={handleSave} disabled={!canSave}>
@@ -220,6 +332,24 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: FONT_FAMILY.body,
     },
     multiline: { minHeight: 80, textAlignVertical: 'top' },
+    cardSpaced: { marginTop: 16 },
+    labelSpaced: { marginTop: 16 },
+    chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 13, color: colors.textSecondary, fontFamily: FONT_FAMILY.bodySemiBold },
+    chipTextSelected: { color: colors.onPrimary },
+    switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    switchText: { flex: 1 },
+    switchLabel: { fontSize: 14, fontFamily: FONT_FAMILY.bodySemiBold, color: colors.textPrimary },
+    switchSub: { fontSize: 12, color: colors.textTertiary, marginTop: 2, fontFamily: FONT_FAMILY.meta },
     fieldError: { color: colors.error, fontSize: 13, marginBottom: 12, fontFamily: FONT_FAMILY.meta },
     button: {
       backgroundColor: colors.primary,

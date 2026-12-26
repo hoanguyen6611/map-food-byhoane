@@ -1,4 +1,6 @@
 import type {
+  CreateOwnerClaimRequest,
+  CreateOwnerClaimResponse,
   ContributionListItemDto,
   ContributionListResponse,
   CreateEditSuggestionRequest,
@@ -8,6 +10,8 @@ import type {
   CreateStatusReportResponse,
   DuplicateCandidateDto,
   DuplicateCheckRequest,
+  ResolveMapLinkRequest,
+  ResolveMapLinkResponse,
   StatusReportRequest,
 } from '@foodmap/shared-types';
 import { apiClient } from './client';
@@ -22,6 +26,13 @@ export const contributionsApi = {
 
   createEditSuggestion: (restaurantId: string, body: CreateEditSuggestionRequest) =>
     apiClient.post<CreateEditSuggestionResponse>(`/restaurants/${restaurantId}/edit-suggestions`, body),
+
+  /** Turns a pasted Google Maps link (short links included) into coordinates; `location: null` = unreadable. */
+  resolveMapLink: (body: ResolveMapLinkRequest) =>
+    apiClient.post<ResolveMapLinkResponse>('/restaurants/resolve-map-link', body),
+
+  createOwnerClaim: (restaurantId: string, body: CreateOwnerClaimRequest) =>
+    apiClient.post<CreateOwnerClaimResponse>(`/restaurants/${restaurantId}/owner-claim`, body),
 
   createStatusReport: (restaurantId: string, body: StatusReportRequest) =>
     apiClient.post<CreateStatusReportResponse>(`/restaurants/${restaurantId}/status-reports`, body),
