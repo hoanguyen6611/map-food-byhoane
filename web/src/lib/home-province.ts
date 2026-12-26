@@ -6,7 +6,7 @@
 // (see app/[locale]/actions.ts), matching Next.js's `cookies().set()` rule.
 import { cookies } from 'next/headers';
 import type { MeResponse } from '@foodmap/shared-types';
-import { VN_PROVINCES } from '@foodmap/shared-types';
+import { VN_PROVINCES, matchVnProvince } from '@foodmap/shared-types';
 import { getSession, backendFetchAuthorized } from './auth';
 
 const HOME_PROVINCE_COOKIE = 'fm_home_province';
@@ -30,7 +30,9 @@ async function getProfileHomeCity(): Promise<string | null> {
   const res = await backendFetchAuthorized('/me');
   if (!res || !res.ok) return null;
   const me = (await res.json()) as MeResponse;
-  return me.profile.homeCity;
+  // Older app versions saved free text here ("Sài Gòn") — anything that isn't
+  // a real province would filter every list down to zero results.
+  return matchVnProvince(me.profile.homeCity)?.name ?? null;
 }
 
 /**

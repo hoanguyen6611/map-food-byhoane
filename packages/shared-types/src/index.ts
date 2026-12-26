@@ -19,6 +19,7 @@ export * from './ai-summary';
 export * from './admin-dashboard';
 export * from './audit-log';
 export * from './data/vn-address';
+export * from './vn-province-match';
 export * from './push';
 export * from './owner';
 export * from './social';
