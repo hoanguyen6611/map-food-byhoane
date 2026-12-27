@@ -60,7 +60,7 @@
   "home": {
     "heroTitle": "Find the right place, not just the nearest one",
     "heroSubtitle": "The Food Map of Vietnam — discover restaurants, cafes, eateries, and street food carts in Ho Chi Minh City through real reviews from the community.",
-    "searchPlaceholder": "Search by restaurant name, dish...",
+    "searchPlaceholder": "Food or place…",
     "searchAriaLabel": "Search keyword",
     "searchButton": "Search",
     "searchButtonShort": "Search",

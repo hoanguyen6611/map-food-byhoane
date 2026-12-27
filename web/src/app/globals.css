@@ -851,6 +851,8 @@ textarea:focus-visible {
   font-size: 16px;
   letter-spacing: -0.01em;
   color: var(--color-ink);
+  /* A cut-off placeholder ends in "…" instead of mid-letter. */
+  text-overflow: ellipsis;
 }
 .search-field input::placeholder {
   color: var(--color-ink-subtle);
